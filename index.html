@@ -812,7 +812,7 @@
     let ready = false;         // 是否已成功 play() 過（瀏覽器已解鎖）
     let pendingSwitch = false; // 淡出切換進行中
     let gen = 0;               // 切換世代，作廢過期的非同步回呼
-    let fadeTimer = null, battleTimer = null, lastHitAt = 0, resumeOnVisible = false;
+    let fadeTimer = null, battleTimer = null, resumeOnVisible = false;
     const bgm = new Audio(BGM.menu.src);
     bgm.loop = true; bgm.preload = 'auto';
     const sfxEls = {};
@@ -891,13 +891,43 @@
       updateHint();
     }
     function unlock() { ensurePlaying(); }
+    // ===== 音效限流（範圍技能大面積擊殺防爆音/卡頓）=====
+    // 同類冷卻：同一種音效在冷卻內只播一次，大面積擊殺不會疊 N 個擊敗音。
+    // 全域上限：同時最多 8 個音效實例，超過時丟棄低優先級（擊中/擊敗/寶石），
+    // 重要音效（答對/答錯/升級/成就/施放）可搶占最低優先級的正在播放者。
+    const SFX_COOLDOWN = { click: 60, hit: 120, defeat: 220, gem: 150, fire: 150, ice: 150, thunder: 150, correct: 200, wrong: 200, levelup: 300, achievement: 300 };
+    const SFX_PRIORITY = { hit: 1, defeat: 2, gem: 2, click: 3, fire: 4, ice: 4, thunder: 4, wrong: 5, correct: 5, levelup: 6, achievement: 6 };
+    const SFX_MAX_ACTIVE = 8;
+    const sfxLastAt = {}, sfxActive = new Set();
+    let sfxPlayed = 0, sfxDropped = 0, sfxMaxActiveSeen = 0;
     function play(name) {
       if (muted || !sfxEls[name]) return;
-      if (name === 'hit') { const now = performance.now(); if (now - lastHitAt < 140) return; lastHitAt = now; }
+      const now = performance.now();
+      const cd = SFX_COOLDOWN[name] || 100;
+      if (now - (sfxLastAt[name] || -1e9) < cd) { sfxDropped += 1; return; }
+      const prio = SFX_PRIORITY[name] || 3;
+      if (sfxActive.size >= SFX_MAX_ACTIVE) {
+        let victim = null;
+        for (const it of sfxActive) if (!victim || it.prio < victim.prio) victim = it;
+        if (victim && prio > victim.prio) {
+          try { victim.a.pause(); } catch (_) {}
+          sfxActive.delete(victim);
+        } else { sfxDropped += 1; return; }
+      }
       try {
         const a = sfxEls[name].cloneNode();
         try { a.volume = SFX[name][1]; } catch (_) {}
-        const p = a.play(); if (p && p.catch) p.catch(() => {});
+        const item = { a, name, prio };
+        const cleanup = () => sfxActive.delete(item);
+        a.addEventListener('ended', cleanup);
+        a.addEventListener('error', cleanup);
+        setTimeout(cleanup, 4000); // 保底回收，避免實例堆積
+        sfxActive.add(item);
+        sfxLastAt[name] = now;
+        sfxPlayed += 1;
+        if (sfxActive.size > sfxMaxActiveSeen) sfxMaxActiveSeen = sfxActive.size;
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(cleanup);
       } catch (_) {}
     }
     function syncMuteBtns() {
@@ -942,6 +972,7 @@
     syncMuteBtns(); updateHint();
     return {
       play, setScene, unlock,
+      getSfxStats: () => ({ active: sfxActive.size, played: sfxPlayed, dropped: sfxDropped, maxActiveSeen: sfxMaxActiveSeen, cap: SFX_MAX_ACTIVE }),
       battleStart() { if (battleTimer) { clearTimeout(battleTimer); battleTimer = null; } setScene('battle'); },
       // 答題結束後延遲 6 秒才切回探索，避免連續施放時音樂頻繁跳動
       battleEnd() {
@@ -1540,6 +1571,37 @@
       next();
     }
 
+    // ===== 擊殺批量結算（範圍技能大面積擊殺防卡頓）=====
+    // 同一波（同一個同步迴圈/同一幀）擊殺先累加經驗、圖鑑次數與裝備掉落提示，
+    // 波次結束後（microtask）一次結算：gainXP、成就檢查、HUD 更新、存檔各只做一次。
+    // 修復前每隻怪都做 recordMonsterKill（成就檢查+存檔）+ gainXP（syncHUD 內含
+    // 成就檢查+存檔+技能圖示 innerHTML 重繪），一波 30 隻 = 60+ 次同步 localStorage
+    // 寫入與整套 HUD 重繪擠在主執行緒，畫面凍結。
+    let killBatch = null, killBatchScheduled = false;
+    function queueKillSettlement(archetype, xp) {
+      if (!killBatch) killBatch = { count: 0, xp: 0, archetypes: {}, gearBanners: [] };
+      killBatch.count += 1;
+      killBatch.xp += xp || 0;
+      if (archetype) killBatch.archetypes[archetype] = (killBatch.archetypes[archetype] || 0) + 1;
+      if (!killBatchScheduled) {
+        killBatchScheduled = true;
+        queueMicrotask(flushKillSettlement);
+      }
+    }
+    function flushKillSettlement() {
+      killBatchScheduled = false;
+      const batch = killBatch; killBatch = null;
+      if (!batch) return;
+      for (const [k, v] of Object.entries(batch.archetypes)) {
+        collection.monsterKills[k] = (collection.monsterKills[k] || 0) + v;
+      }
+      if (batch.gearBanners.length === 1) showBanner(batch.gearBanners[0].text, batch.gearBanners[0].color);
+      else if (batch.gearBanners.length > 1) showBanner(`掉落裝備 x${batch.gearBanners.length} 件（按 I 穿戴）`, '#f4c95d');
+      if (batch.xp > 0) gainXP(batch.xp, { suppressSkillModal: true }); // 內含 syncHUD（成就檢查+存檔排程）
+      checkAchievements();
+      syncHUD();
+    }
+
     let achievementChecking = false;
     function checkAchievements() {
       if (achievementChecking) return;
@@ -1939,16 +2001,34 @@
       };
     }
 
-    function saveGameProgress(silent = false) {
+    // 存檔 debounce：silent 存檔 300ms 內合併成一次寫入，避免大面積擊殺/連續
+    // syncHUD 時每隻怪都同步寫 localStorage。非 silent（手動）立即寫；
+    // beforeunload/切背景時 flushSaveProgress() 立即補寫，不遺失進度。
+    let saveTimer = null, saveWriteCount = 0;
+    function writeSaveNow(silent) {
       if (!saveReady || suppressSave) return;
       try {
         const payload = buildSavePayload();
         localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        saveWriteCount += 1;
         cloudDirty = true;
         if (!silent) showSaveNotice('已自動保存進度');
       } catch (err) {
         console.warn('Save failed:', err);
       }
+    }
+    function saveGameProgress(silent = false) {
+      if (!saveReady || suppressSave) return;
+      if (!silent) {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        writeSaveNow(false);
+        return;
+      }
+      if (saveTimer) return; // 已排程，合併
+      saveTimer = setTimeout(() => { saveTimer = null; writeSaveNow(true); }, 300);
+    }
+    function flushSaveProgress() {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSaveNow(true); }
     }
 
     function applySavePayload(data) {
@@ -2003,7 +2083,7 @@
 
     // 供 cloud-save-fix.js 使用的橋接：讓雲端模組拿到真實進度、載入時套用到遊戲
     window.exportSavePayload = () => buildSavePayload();
-    window.__E99MA_TEST__ = { openMathChallenge, submitAnswer, cancelMathChallenge, enterGame, returnToTitle, get collection() { return collection; }, factWeight, pickMathQuestion, weakFacts, stampProgress, isMultiplicationMaster, recordFactAnswer, recordMonsterKill, recordBiomeVisit, checkAchievements, buildSavePayload, applySavePayload, state, ACHIEVEMENTS, MONSTER_DEFS };
+    window.__E99MA_TEST__ = { openMathChallenge, submitAnswer, cancelMathChallenge, enterGame, returnToTitle, get collection() { return collection; }, factWeight, pickMathQuestion, weakFacts, stampProgress, isMultiplicationMaster, recordFactAnswer, recordMonsterKill, recordBiomeVisit, checkAchievements, buildSavePayload, applySavePayload, state, ACHIEVEMENTS, MONSTER_DEFS, enemies, damageEnemy, spawnEnemy, flushKillSettlement, explosions, gems, get saveWriteCount() { return saveWriteCount; } };
     window.applyCloudSave = (payload) => {
       if (applySavePayload(payload)) { saveGameProgress(true); syncHUD(); }
     };
@@ -2089,7 +2169,11 @@
         const skillName = SKILL_TREES[elem].nodes[lv - 1].name;
         const slotEl = document.getElementById(`slot-${elem}-name`);
         if (slotEl) {
-          slotEl.innerHTML = `<span class="skill-icon">${getSkillIconSVG(elem, lv)}</span><span>Lv.${lv} ${skillName} ${'★'.repeat(st)}</span>`;
+          const sig = `${lv}|${skillName}|${st}`;
+          if (slotEl.dataset.sig !== sig) { // 內容沒變不重繪 innerHTML（syncHUD 被頻繁呼叫時很貴）
+            slotEl.dataset.sig = sig;
+            slotEl.innerHTML = `<span class="skill-icon">${getSkillIconSVG(elem, lv)}</span><span>Lv.${lv} ${skillName} ${'★'.repeat(st)}</span>`;
+          }
         }
         const mpEl = document.getElementById(`slot-${elem}-mp`);
         if (mpEl) mpEl.textContent = `消耗 ${getSkillMpCost(elem, lv)} MP`;
@@ -2361,8 +2445,12 @@
       const lukBonus = (state.stats.luk - 1) * 0.1;
       const gemChance = Math.min(0.95, 0.55 + lukBonus);
       if (Math.random() < gemChance) {
-        const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 1.6 }));
-        g.position.set(pos.x, 0.55, pos.z); scene.add(g); gems.push({ mesh: g, life: 18, heal: 22 });
+        if (gems.length >= 40) {
+          gems[gems.length - 1].heal += 22; // 寶石上限：合併治療量，不再新增 mesh（總量不變）
+        } else {
+          const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 1.6 }));
+          g.position.set(pos.x, 0.55, pos.z); scene.add(g); gems.push({ mesh: g, life: 18, heal: 22 });
+        }
       }
       const gearChance = Math.min(0.65, 0.05 + lukBonus);
       if (Math.random() < gearChance) {
@@ -2370,7 +2458,9 @@
         const slot = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)];
         const item = { id: Date.now() + Math.random(), tier, slot, name: GEAR_TABLE[tier][slot] };
         state.bag.push(item);
-        showBanner(`掉落裝備：Lv.${tier} ${item.name}（按 I 穿戴）`, GEAR_TABLE[tier].color);
+        const bannerText = `掉落裝備：Lv.${tier} ${item.name}（按 I 穿戴）`;
+        if (killBatch) killBatch.gearBanners.push({ text: bannerText, color: GEAR_TABLE[tier].color }); // 批量結算時合併提示
+        else showBanner(bannerText, GEAR_TABLE[tier].color);
       }
     }
 
@@ -2590,6 +2680,7 @@
       const maxHp = (isBoss ? spec.hpBase * 2.8 : spec.hpBase) + spec.lv * 0.6;
       enemies.push({
         group, shadow, body, skin, iceOverlay, telegraph, barEl, clubPivot,
+        barHpNum: barEl.querySelector('.hp-num'), barHpFill: barEl.querySelector('.e-hp-fill'), barStatus: barEl.querySelector('.e-status'),
         isBoss, biome, archetype: spec.archetype, attackType: spec.attackType, passive: spec.passive,
         elem, lv: spec.lv,
         xpReward: (() => {
@@ -2606,6 +2697,12 @@
     }
 
     function spawnExplosion(pos, color = 0xff6b35, maxScale = 3.5) {
+      // 特效上限：同時最多 24 組爆炸，超過先移除最舊的（大面積擊殺防 mesh 爆量）
+      while (explosions.length >= 24) {
+        const old = explosions.shift();
+        if (old.innerRing) scene.remove(old.innerRing);
+        scene.remove(old.mesh, old.ring);
+      }
       const sphere = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.62, 1),
         new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.9, transparent: true, opacity: 0.88, roughness: 0.3 })
@@ -2659,6 +2756,7 @@
     }
 
     function spawnLightningBolt(targetPos, color = 0xfacc15) {
+      if (lightningBolts.length >= 36) return; // 純視覺上限，傷害由呼叫端照常結算
       const group = new THREE.Group();
       const core = new THREE.Mesh(
         new THREE.CylinderGeometry(0.12, 0.26, 17, 8),
@@ -2699,12 +2797,17 @@
       if (enemy.skin && enemy.skin.emissive) {
         enemy.skin.emissive.setHex(elemMult > 1 ? 0xfde047 : 0xff8c42);
         enemy.skin.emissiveIntensity = 0.9;
-        setTimeout(() => {
-          if (enemy && !enemy._dead && enemy.skin && enemy.skin.emissive) {
-            enemy.skin.emissive.setHex(0x000000);
-            enemy.skin.emissiveIntensity = 0;
-          }
-        }, 120);
+        const flashNow = performance.now();
+        if (!enemy._flashUntil || flashNow >= enemy._flashUntil) { // 同一隻怪閃爍 timer 不重複建立
+          enemy._flashUntil = flashNow + 120;
+          setTimeout(() => {
+            enemy._flashUntil = 0;
+            if (enemy && !enemy._dead && enemy.skin && enemy.skin.emissive) {
+              enemy.skin.emissive.setHex(0x000000);
+              enemy.skin.emissiveIntensity = 0;
+            }
+          }, 120);
+        }
       }
       if (opts.burn) enemy.burnTimer = Math.max(enemy.burnTimer || 0, opts.burn);
       if (opts.chill) enemy.chillTimer = Math.max(enemy.chillTimer || 0, opts.chill);
@@ -2717,15 +2820,15 @@
         if (idx !== -1) {
           enemy._dead = true;
           enemies.splice(idx, 1);
+          state.kills += 1;
+          // 經驗/圖鑑/成就/HUD/存檔改批量結算（波次結束一次做完），不在每隻怪同步執行
+          queueKillSettlement(enemy.archetype, enemy.xpReward);
           try { rollDrops(enemy.group.position); } catch (_) {}
           try { spawnExplosion(enemy.group.position, ELEM_COLOR[enemy.elem], enemy.isBoss ? 6.5 : 2.6); } catch (_) {}
           if (enemy.group) scene.remove(enemy.group);
           if (enemy.shadow) scene.remove(enemy.shadow);
           if (enemy.barEl && enemy.barEl.remove) enemy.barEl.remove();
-          state.kills += 1;
-          if (window.GameAudio) GameAudio.play('defeat');
-          recordMonsterKill(enemy.archetype);
-          gainXP(enemy.xpReward, { suppressSkillModal: true });
+          if (window.GameAudio) GameAudio.play('defeat'); // 音效層有冷卻+全域上限，不會疊爆
         }
       }
     }
@@ -2807,6 +2910,7 @@
 
     function spawnLingeringArcOnEnemy(enemy, duration = 1.0, color = 0xfacc15) {
       if (!enemy || enemy._dead || !enemy.group) return;
+      if (lingeringArcs.length >= 24) return; // 純視覺上限
       ensureEnemyStatusVisuals(enemy);
       const arcGroup = new THREE.Group();
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
@@ -2944,7 +3048,7 @@
         frostRings.push({ ring, age: -k * 0.22, duration: 0.72, maxScale: 7.4 });
       }
       const flakeMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 36 && snowBursts.length < 72; i++) { // 雪花總量上限
         const ang = Math.random() * Math.PI * 2;
         const rad = 0.8 + Math.random() * 6.8;
         const flake = new THREE.Mesh(new THREE.OctahedronGeometry(0.14 + Math.random() * 0.1, 0), flakeMat);
@@ -3592,7 +3696,8 @@
     if (resetCancelBtn) resetCancelBtn.onclick = () => closeModal('reset-modal');
     loadGameProgress();
     syncHUD(); // 讀檔後刷新 HUD（此時 saveReady 已開放，寫回的是載入後狀態）
-    window.addEventListener('beforeunload', () => saveGameProgress(true));
+    window.addEventListener('beforeunload', () => { flushKillSettlement(); if (saveTimer) flushSaveProgress(); else writeSaveNow(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { flushKillSettlement(); flushSaveProgress(); } });
 
     const titleCloudBtn = document.getElementById('title-cloud-btn');
     if (titleCloudBtn) titleCloudBtn.onclick = () => { if (cloudBtn) cloudBtn.click(); else openModal('cloud-modal'); };
@@ -3819,16 +3924,22 @@
 
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
+          // 補怪分批：範圍技能清場後不要在同一幀一次生成幾十隻（每隻都要建
+          // mesh/名牌 DOM，是清場後二次卡頓主因）。每波最多補 4 隻，
+          // 還沒補滿就 0.25 秒後再補下一批，總量與目標不變。
           const biomes = ['village', 'meadow', 'mountain', 'swamp', 'cavern'];
+          const maxCap = Math.min(108, 56 + Math.floor((state.level - 1) / 1));
+          let spawnBudget = 4, stillShort = false;
           for (const b of biomes) {
-            const cnt = enemies.filter(e => e.biome === b).length;
-            const maxCap = Math.min(108, 56 + Math.floor((state.level - 1) / 1));
             const minTarget = b === 'cavern' ? 10 : 8;
             while (enemies.filter(e => e.biome === b).length < minTarget && enemies.length < maxCap) {
+              if (spawnBudget <= 0) { stillShort = true; break; }
               spawnEnemy(false, b);
+              spawnBudget -= 1;
             }
+            if (stillShort) break;
           }
-          state.spawnTimer = 1.2;
+          state.spawnTimer = stillShort ? 0.25 : 1.2;
         }
 
         for (let i = enemies.length - 1; i >= 0; i--) {
@@ -3951,10 +4062,13 @@
               const barX = Math.max(barHalfW, Math.min(innerWidth - barHalfW, (proj.x * 0.5 + 0.5) * innerWidth));
               const barY = Math.max(52, Math.min(innerHeight - 8, (-proj.y * 0.5 + 0.5) * innerHeight));
               e.barEl.style.left = `${barX}px`; e.barEl.style.top = `${barY}px`;
-            e.barEl.querySelector('.hp-num').textContent = `${Math.max(0, Math.ceil(e.hp))}/${Math.ceil(e.maxHp)}`;
-            e.barEl.querySelector('.e-hp-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+            const hpText = `${Math.max(0, Math.ceil(e.hp))}/${Math.ceil(e.maxHp)}`;
+            if (e._hpText !== hpText) { e._hpText = hpText; if (e.barHpNum) e.barHpNum.textContent = hpText; }
+            const hpPct = Math.round(Math.max(0, (e.hp / e.maxHp) * 100));
+            if (e._hpPct !== hpPct) { e._hpPct = hpPct; if (e.barHpFill) e.barHpFill.style.width = `${hpPct}%`; }
             const tags = []; if (e.frozenTimer > 0) tags.push('冰封'); else if (e.chillTimer > 0) tags.push('寒冷'); if (e.burnTimer > 0) tags.push('灼燒'); if (e.shockTimer > 0) tags.push('麻痺');
-            e.barEl.querySelector('.e-status').textContent = tags.join(' · ');
+            const statusText = tags.join(' · ');
+            if (e._statusText !== statusText) { e._statusText = statusText; if (e.barStatus) e.barStatus.textContent = statusText; }
           } else e.barEl.style.display = 'none';
         }
 
