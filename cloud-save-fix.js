@@ -104,7 +104,7 @@
   }
 
   async function callGas(action, slotKey, pin, payload) {
-    if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec')) {
+    if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('REPLACE_WITH_YOUR_GAS_EXEC_URL')) {
       throw new Error('尚未設定 GAS_WEB_APP_URL（請先部署 Apps Script 並填入 /exec 網址）');
     }
 
@@ -215,5 +215,6 @@
 
   // 確保按鈕初始狀態不會被卡死在 disabled 或 pointer-events: none
   window.addEventListener('DOMContentLoaded', () => setButtonsBusy(false));
+  window.elementalCloudSaveFix = { getSession: () => state.session, clearSession: () => saveSession(null), handleAction };
   setButtonsBusy(false);
 })();

@@ -18,7 +18,7 @@ function doPost(e) {
     const slotKey = normalizeKey(body.slotKey);
     const pin = String(body.pin || '').trim();
 
-    if (!slotKey || !/^\d{4,8}$/.test(pin) && action !== 'ping') {
+    if (action !== 'ping' && (!slotKey || !/^\d{4,8}$/.test(pin))) {
       if (action === 'ping') {
         return jsonOut({ ok: true, time: new Date().toISOString() });
       }
@@ -78,7 +78,7 @@ function doPost(e) {
         JSON.stringify(payload),
         now,
       ]]);
-      return jsonOut({ ok: true, slotKey, updatedAt: now });
+      return jsonOut({ ok: true, slotKey, payload, updatedAt: now });
     }
 
     return jsonOut({ ok: false, error: '不支援的操作' });
