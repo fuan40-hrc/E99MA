@@ -5,7 +5,7 @@
  * 2. 在 index.html 尾端引入：<script src="./cloud-save-fix.js"></script>
  */
 (function () {
-  const GAS_WEB_APP_URL = 'REPLACE_WITH_YOUR_GAS_EXEC_URL';
+  const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec';
   const LOCAL_STORAGE_KEY = 'elemental_9x9_cloud_session_v1';
   const SAVE_CACHE_PREFIX = 'elemental_9x9_save_cache_';
 
@@ -104,7 +104,7 @@
   }
 
   async function callGas(action, slotKey, pin, payload) {
-    if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('REPLACE_WITH_YOUR_GAS_EXEC_URL')) {
+    if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec')) {
       throw new Error('尚未設定 GAS_WEB_APP_URL（請先部署 Apps Script 並填入 /exec 網址）');
     }
 
