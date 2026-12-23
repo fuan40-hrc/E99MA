@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>元素魔法學院：九九乘法大作戰 - v10</title>
+  <title>元素魔法學院：九九乘法大作戰 - v11</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { overflow: hidden; background: #0c1118; font-family: system-ui, -apple-system, sans-serif; color: #f4f6fb; }
@@ -330,15 +330,78 @@
         padding: 4px 12px;
       }
     }
-      .title-footer-inner {
-        padding: 4px 12px;
-      }
-    }
-      .site-footer-inner {
-        padding: 3px 10px;
-      }
-    }
 
+    /* ===== v11 修復：主畫面標題/說明、答題回饋、直向版面 ===== */
+    #title-screen { background-color: #16283f; }
+    .title-heading {
+      font-size: clamp(30px, 7vw, 56px); font-weight: 900; letter-spacing: 2px; line-height: 1.15;
+      color: #fef9c3; text-shadow: 0 3px 0 #92400e, 0 8px 28px rgba(0,0,0,0.85);
+    }
+    .title-sub { font-size: clamp(15px, 3.4vw, 22px); font-weight: 800; color: #bae6fd; text-shadow: 0 2px 12px rgba(0,0,0,0.9); }
+    .title-howto {
+      max-width: min(92vw, 560px); padding: 10px 18px; border-radius: 14px; text-align: left;
+      background: rgba(10, 15, 26, 0.78); border: 1px solid rgba(253, 224, 71, 0.4);
+      font-size: 14px; line-height: 1.65; color: #f1f5f9; backdrop-filter: blur(6px);
+    }
+    .title-howto strong { color: #fde047; }
+    .math-cancel-btn {
+      margin-top: 12px; padding: 8px 22px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.35); background: rgba(51,65,85,0.9);
+      color: #e2e8f0; font-size: 13px; font-weight: 700;
+    }
+    .math-cancel-btn:hover { background: rgba(71,85,105,0.95); }
+    .opt-btn:disabled { cursor: default; opacity: 0.85; }
+    .opt-btn.is-correct { background: #15803d !important; border-color: #4ade80; }
+    .opt-btn.is-wrong { background: #b91c1c !important; border-color: #f87171; }
+    .feedback.is-wrong { color: #fca5a5; font-size: 16px; }
+    .btn-equip:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    .node-box.locked { opacity: 0.72; }
+    .node-lock-note { font-size: 11px; color: #fbbf24; margin-top: 3px; }
+    #biome-badge { max-width: 94vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .modal-bg { padding: 10px; }
+    .wide-card { max-height: 92dvh; }
+    #paperdoll-svg { max-width: 100%; height: auto; }
+    @media (max-width: 720px) {
+      #hud { padding: 8px; }
+      /* 地點橫幅獨立一列，不再蓋住 HP/MP */
+      #biome-badge { top: 8px; font-size: 11px; padding: 5px 10px; }
+      .top-row { margin-top: 38px; }
+      .top-row .panel { max-width: calc(100vw - 64px); }
+      .hp-bar-wrap, .mp-bar-wrap, .xp-bar-wrap { width: min(255px, 58vw); }
+      .set-pill { font-size: 10px; }
+      /* 底部按鈕改橫向捲動列，一進遊戲就看得到入口 */
+      .bottom-wrap { max-width: 100vw; }
+      .slot-bar {
+        flex-wrap: nowrap; max-width: 100vw; width: 100%;
+        justify-content: center; padding: 2px 2px 4px; gap: 5px;
+      }
+      .bottom-row {
+        flex-wrap: wrap; max-width: 100vw; width: 100%;
+        justify-content: center; padding: 2px 2px 4px; gap: 5px;
+      }
+      .spell-slot-btn { flex: 1 1 0; min-width: 0; }
+      .spell-slot-head { font-size: 9px; white-space: nowrap; }
+      .spell-slot-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .action-btn, .zoom-pill { flex: 0 0 auto; }
+      .wide-card { width: 96vw; padding: 14px; }
+      .paperdoll-wrap { grid-template-columns: 82px 1fr 82px; gap: 6px; padding: 8px; }
+      .paperdoll-center { min-height: 0; padding: 6px; }
+      .slot-card { font-size: 10px; padding: 6px 4px; word-break: break-all; }
+      .bag-list { grid-template-columns: 1fr; max-height: 300px; }
+      .e-bar-box { width: 92px; font-size: 9px; }
+      .spell-slot-btn { min-width: 84px; padding: 5px 6px; }
+      .spell-slot-main { font-size: 10px; }
+      .skill-icon { width: 16px; height: 16px; }
+      .skill-icon svg { width: 12px; height: 12px; }
+      .zoom-btn { width: 24px; height: 24px; }
+      .zoom-label { min-width: 36px; }
+      .e-bar-box.boss { width: 120px; }
+      .math-card { padding: 18px 14px; }
+      .math-q { font-size: 32px; }
+      .opt-btn { padding: 13px 8px; font-size: 20px; }
+      .title-howto { font-size: 13px; }
+      #radar-canvas { max-width: 86vw; height: auto; }
+    }
   </style>
   <script type="importmap">
     {
@@ -356,8 +419,15 @@
     <canvas id="title-canvas"></canvas>
     <div class="title-vignette"></div>
     <div class="title-content">
+      <h1 class="title-heading">元素魔法學院</h1>
+      <div class="title-sub">九九乘法大作戰</div>
+      <div class="title-howto">
+        🖱️ <strong>點地面</strong>移動（或 WASD／方向鍵）<br>
+        🔥❄️⚡ 點<strong>火／冰／雷</strong>施放魔法（或按 Z／X／C）<br>
+        ✏️ <strong>答對乘法題</strong>才能打中怪物，升級學新技能！
+      </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;"><button id="start-game-btn" class="start-btn" type="button">開始 START</button><button id="title-cloud-btn" class="action-btn" type="button" style="padding:8px 18px;font-size:13px;">☁️ 雲端存檔登入／註冊</button></div>
-      <div class="title-layers-hint" style="margin-bottom: 12px;">返回主畫面後再次按 START 將保留目前等級、技能與裝備進度</div>
+      <div class="title-layers-hint" style="margin-bottom: 12px;">進度會自動保存在這台裝置，重新整理也不會消失</div>
     </div>
     <footer class="title-footer" aria-label="網站頁尾資訊">
       <div class="title-footer-inner">
@@ -404,15 +474,15 @@
     <div class="bottom-wrap">
       <div class="slot-bar">
         <button id="cast-btn-fire" class="spell-slot-btn" data-cast="fire" type="button" title="施放火系魔法 (Z)">
-          <span class="spell-slot-head"><span>[Z] 火系</span><span>施放</span></span>
+          <span class="spell-slot-head"><span>[Z] 火系</span><span id="slot-fire-mp">消耗 8 MP</span></span>
           <strong id="slot-fire-name" class="spell-slot-main">Lv.1 火花術 ★</strong>
         </button>
         <button id="cast-btn-ice" class="spell-slot-btn" data-cast="ice" type="button" title="施放冰系魔法 (X)">
-          <span class="spell-slot-head"><span>[X] 冰系</span><span>施放</span></span>
+          <span class="spell-slot-head"><span>[X] 冰系</span><span id="slot-ice-mp">消耗 8 MP</span></span>
           <strong id="slot-ice-name" class="spell-slot-main">Lv.1 冰錐術 ★</strong>
         </button>
         <button id="cast-btn-lightning" class="spell-slot-btn" data-cast="lightning" type="button" title="施放雷系魔法 (C)">
-          <span class="spell-slot-head"><span>[C] 雷系</span><span>施放</span></span>
+          <span class="spell-slot-head"><span>[C] 雷系</span><span id="slot-lightning-mp">消耗 8 MP</span></span>
           <strong id="slot-lightning-name" class="spell-slot-main">Lv.1 電擊術 ★</strong>
         </button>
         <div class="zoom-pill" aria-label="視角縮放">
@@ -444,6 +514,7 @@
       <div id="math-question" class="math-q">9 × 7 = ?</div>
       <div id="math-options" class="options"></div>
       <div id="math-feedback" class="feedback"></div>
+      <button id="math-cancel-btn" class="math-cancel-btn" type="button">取消施放（Esc）</button>
     </div>
   </div>
 
@@ -540,6 +611,19 @@
         <button class="close-btn" style="flex:1; background:#334155; color:#e2e8f0;" data-close="gm-modal" type="button">取消</button>
       </div>
       <div id="gm-feedback" class="feedback" style="color:#fda4af;"></div>
+    </div>
+  </div>
+
+  <div id="reset-modal" class="modal-bg" style="z-index:80;">
+    <div class="math-card" style="border-color:#f43f5e;">
+      <h2 style="color:#fda4af;">重置存檔？</h2>
+      <p style="font-size:14px; color:#e2e8f0; margin-top:10px; line-height:1.6;">
+        將清除這台裝置上的本機進度（等級、擊殺、技能、素質、裝備），回到 Lv.1 重新開始，<strong>無法復原</strong>。雲端存檔不會被清除。
+      </p>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button id="reset-confirm-btn" class="close-btn" style="flex:1; background:#f43f5e; color:#fff;" type="button">確定重置</button>
+        <button id="reset-cancel-btn" class="close-btn" style="flex:1; background:#334155; color:#e2e8f0;" type="button">取消</button>
+      </div>
     </div>
   </div>
 
@@ -657,13 +741,16 @@
 
     const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
     const camOffset = new THREE.Vector3(0, 16.5, 16.0);
-    let cameraZoom = window.innerWidth <= 720 ? 1.35 : 1.0;
-    const CAMERA_ZOOM_MIN = 0.72;
-    const CAMERA_ZOOM_MAX = 1.75;
+    // cameraZoom = 相機距離倍率（越小越近）；以初始距離為 100% 基準，
+    // ＋/－ 用乘法步進（×1.18 / ÷1.18），來回按可回到原值。
+    const CAMERA_ZOOM_BASE = window.innerWidth <= 720 ? 1.35 : 1.0;
+    let cameraZoom = CAMERA_ZOOM_BASE;
+    const CAMERA_ZOOM_MIN = 0.55;
+    const CAMERA_ZOOM_MAX = 2.2;
     function applyCameraZoom(val) {
       cameraZoom = Math.max(CAMERA_ZOOM_MIN, Math.min(CAMERA_ZOOM_MAX, val));
       const lbl = document.getElementById('zoom-label');
-      if (lbl) lbl.textContent = `${Math.round((1 / cameraZoom) * 100)}%`;
+      if (lbl) lbl.textContent = `${Math.round((CAMERA_ZOOM_BASE / cameraZoom) * 100)}%`;
     }
 
 
@@ -989,7 +1076,7 @@
 
     // --- 3. 遊戲狀態、星級技能、裝備與五角能力 ---
     const state = {
-      level: 1, xp: 0, xpToNext: 3, skillPoints: 1, attrPoints: 1,
+      level: 1, xp: 0, xpToNext: 3, skillPoints: 0, attrPoints: 0,
       stats: { int: 1, vit: 1, agi: 1, def: 1, luk: 1 },
       unlockedLv: { ice: 1, fire: 1, lightning: 1 },
       stars: {
@@ -1047,9 +1134,23 @@
     }
 
     
-    const SAVE_STORAGE_KEY = 'elemental_9x9_math_rpg_save_v1';
+    // MP 消耗唯一計算處：技能樹、施放按鈕、題目視窗與實際扣量共用
+    function getSkillMpCost(elem, lv) {
+      const skill = SKILL_TREES[elem].nodes[lv - 1];
+      const counts = getSetCounts();
+      const raw = skill.mp
+        - (counts[1] >= 6 && lv === 1 ? 2 : 0)
+        - (counts[5] >= 6 && lv === 5 ? skill.mp * 0.5 : 0);
+      return Math.max(2, Math.ceil(raw));
+    }
 
-    const CLOUD_SAVE_URL = 'https://script.google.com/macros/s/AKfycbzkfZ-fTL9lkgcF0k4UIcA-iCvE45X-_1VhjXRTrbeXihSTrVJnDxgjA6MfdQ7d9fgV0Q/exec';
+    const SAVE_STORAGE_KEY = 'elemental_9x9_math_rpg_save_v1';
+    // 存檔保護：讀檔完成前禁止寫入，避免初始化 syncHUD() 用全新狀態覆蓋舊存檔；
+    // 重置時 suppressSave 避免 reload 的 beforeunload 把進度寫回。
+    let saveReady = false;
+    let suppressSave = false;
+
+    const CLOUD_SAVE_URL = 'https://script.google.com/macros/s/AKfycbyytSrv5dVJWHAfF97S8UDXShMysRTX7jI3SLBEs-W844Hhz2ZswHP1fCHH41OOXtP1lg/exec';
     const CLOUD_SLOT_KEY = 'elemental_9x9_cloud_slot_v1';
     let cloudSession = null;
     let cloudDirty = false;
@@ -1225,6 +1326,7 @@
     }
 
     function saveGameProgress(silent = false) {
+      if (!saveReady || suppressSave) return;
       try {
         const payload = buildSavePayload();
         localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
@@ -1269,17 +1371,26 @@
     function loadGameProgress() {
       try {
         const raw = localStorage.getItem(SAVE_STORAGE_KEY);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (applySavePayload(parsed)) {
-          showSaveNotice(`已載入存檔（Lv.${state.level}）`);
-          return true;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (applySavePayload(parsed)) {
+            showSaveNotice(`已載入存檔（Lv.${state.level}）`);
+            return true;
+          }
         }
       } catch (err) {
         console.warn('Load failed:', err);
+      } finally {
+        saveReady = true; // 無論有無存檔，讀檔嘗試完成後才開放寫入
       }
       return false;
     }
+
+    // 供 cloud-save-fix.js 使用的橋接：讓雲端模組拿到真實進度、載入時套用到遊戲
+    window.exportSavePayload = () => buildSavePayload();
+    window.applyCloudSave = (payload) => {
+      if (applySavePayload(payload)) { saveGameProgress(true); syncHUD(); }
+    };
 
     function exportSaveCode() {
       try {
@@ -1315,7 +1426,10 @@
     }
 
     function resetSavedProgress() {
-      if (!confirm('確定要清除本機存檔並重新開始嗎？此動作無法復原。')) return;
+      openModal('reset-modal');
+    }
+    function confirmResetSavedProgress() {
+      suppressSave = true; // 防止 reload 時 beforeunload 把進度寫回
       try { localStorage.removeItem(SAVE_STORAGE_KEY); } catch (_) {}
       location.reload();
     }
@@ -1359,6 +1473,8 @@
         if (slotEl) {
           slotEl.innerHTML = `<span class="skill-icon">${getSkillIconSVG(elem, lv)}</span><span>Lv.${lv} ${skillName} ${'★'.repeat(st)}</span>`;
         }
+        const mpEl = document.getElementById(`slot-${elem}-mp`);
+        if (mpEl) mpEl.textContent = `消耗 ${getSkillMpCost(elem, lv)} MP`;
         
       }
       const counts = getSetCounts();
@@ -1380,24 +1496,26 @@
           const canUnlock = !unlocked && node.lv === curLv + 1 && state.skillPoints > 0;
           const canStarUp = unlocked && star < 5 && state.skillPoints > 0;
           const isEquipped = unlocked && eqLv === node.lv;
-          const box = document.createElement('div'); box.className = `node-box ${unlocked ? 'unlocked' : ''} ${isEquipped ? 'equipped' : ''}`;
+          const box = document.createElement('div'); box.className = `node-box ${unlocked ? 'unlocked' : 'locked'} ${isEquipped ? 'equipped' : ''}`;
           box.innerHTML = `
             <div class="node-top"><span class="node-title-wrap"><span class="skill-icon">${getSkillIconSVG(elem, node.lv)}</span><span>Lv.${node.lv} ${node.name}</span></span><span class="stars">${star > 0 ? '★'.repeat(star) + '☆'.repeat(5 - star) : '未解鎖'}</span></div>
-            <div class="node-meta">範圍：${node.range} ｜ 星級加成：+${Math.max(0, (star - 1) * 10)}% ${isEquipped ? '｜已裝備' : ''}</div>
+            <div class="node-meta">範圍：${node.range} ｜ 消耗：${getSkillMpCost(elem, node.lv)} MP ｜ 星級加成：+${Math.max(0, (star - 1) * 10)}% ${isEquipped ? '｜已裝備' : ''}</div>
+            ${unlocked ? '' : `<div class="node-lock-note">🔒 解鎖條件：${node.lv > curLv + 1 ? `先解鎖 Lv.${node.lv - 1} 技能` : '技能點 1 點（升級獲得）'}</div>`}
             <div class="node-desc">${node.desc}</div>
             <div class="node-actions"></div>
           `;
           const actions = box.querySelector('.node-actions');
           const mainBtn = document.createElement('button'); mainBtn.type = 'button'; mainBtn.className = 'mini-btn btn-unlock';
           if (!unlocked) {
-            mainBtn.textContent = '解鎖 (1星)'; mainBtn.disabled = !canUnlock;
+            mainBtn.textContent = canUnlock ? '解鎖 (1星)' : (node.lv > curLv + 1 ? `🔒 先解鎖 Lv.${node.lv - 1}` : '🔒 需要技能點 1');
+            mainBtn.disabled = !canUnlock;
             mainBtn.onclick = () => { state.unlockedLv[elem] = node.lv; state.stars[elem][node.lv] = 1; state.equippedLv[elem] = node.lv; state.skillPoints -= 1; syncHUD(); renderSkillTree(); };
           } else {
             mainBtn.textContent = star >= 5 ? '已滿 5 星' : '升星 (1點)'; mainBtn.disabled = !canStarUp;
             mainBtn.onclick = () => { state.stars[elem][node.lv] = Math.min(5, star + 1); state.skillPoints -= 1; syncHUD(); renderSkillTree(); };
           }
           const eqBtn = document.createElement('button'); eqBtn.type = 'button'; eqBtn.className = `mini-btn btn-equip ${isEquipped ? 'is-eq' : ''}`;
-          eqBtn.textContent = !unlocked ? '未解鎖' : isEquipped ? '裝備中' : '裝備'; eqBtn.disabled = !unlocked;
+          eqBtn.textContent = !unlocked ? '🔒 未解鎖' : isEquipped ? '裝備中' : '裝備'; eqBtn.disabled = !unlocked;
           eqBtn.onclick = () => { state.equippedLv[elem] = node.lv; syncHUD(); renderSkillTree(); };
           actions.append(mainBtn, eqBtn); col.appendChild(box);
         }
@@ -1575,7 +1693,8 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'gm-modal']) {
+        if (state.mathOpen) { cancelMathChallenge(); return; }
+        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'gm-modal', 'cloud-modal', 'reset-modal']) {
           const el = document.getElementById(id);
           if (el && el.classList.contains('open')) closeModal(id);
         }
@@ -2275,34 +2394,62 @@
       return best;
     }
 
+    // 干擾選項：鄰近乘積 (a±1)×b、a×(b±1) 等，避免離譜選項
+    function buildMathChoices(a, b) {
+      const ans = a * b;
+      const pool = [
+        (a + 1) * b, (a - 1) * b, a * (b + 1), a * (b - 1),
+        ans + a, ans - a, ans + b, ans - b, ans + 10, ans - 10,
+        (a + 1) * (b - 1), (a - 1) * (b + 1),
+      ].filter(v => v > 0 && v !== ans);
+      const choices = new Set([ans]);
+      while (choices.size < 4 && pool.length) {
+        const i = Math.floor(Math.random() * pool.length);
+        choices.add(pool.splice(i, 1)[0]);
+      }
+      let d = 1;
+      while (choices.size < 4) { if (ans + d !== ans) choices.add(ans + d); d += 1; }
+      return [...choices].sort(() => Math.random() - 0.5);
+    }
+
+    let mathFeedbackTimer = null;
+    function cancelMathChallenge() {
+      if (!state.mathOpen) return;
+      clearTimeout(mathFeedbackTimer);
+      state.mathOpen = false;
+      closeModal('math-modal'); // 不扣 MP、不進冷卻
+      ui.status.textContent = '狀態: 警戒中';
+    }
+
     function openMathChallenge(elem) {
       if (state.mathOpen || state.pausedModal || state.gameOver || state.castCooldown > 0) return;
       const target = findNearestEnemy();
       if (!target) { ui.status.textContent = '狀態: 附近沒有怪物'; return; }
       const lv = state.equippedLv[elem], skill = SKILL_TREES[elem].nodes[lv - 1];
-      const counts = getSetCounts();
-      const mpCost = Math.max(2, skill.mp - (counts[1] >= 6 && lv === 1 ? 2 : 0) - (counts[5] >= 6 && lv === 5 ? skill.mp * 0.5 : 0));
+      const mpCost = getSkillMpCost(elem, lv);
       if (state.mp < mpCost) { showBanner('MP 不足！', '#38bdf8'); return; }
 
       clearClickMoveTarget(); state.pendingElem = elem; state.targetEnemy = target; state.mathOpen = true; state.timeScale = 0.35;
       ui.status.textContent = '狀態: 詠唱中（0.35x）';
-      ui.sub.textContent = `裝備：${ELEM_LABEL[elem]}系 Lv.${lv} ${skill.name}（消耗 ${Math.ceil(mpCost)} MP）`;
-      ui.fb.textContent = '';
+      ui.sub.textContent = `裝備：${ELEM_LABEL[elem]}系 Lv.${lv} ${skill.name}（消耗 ${mpCost} MP）`;
+      ui.fb.textContent = ''; ui.fb.className = 'feedback';
+      state.mathLocked = false;
 
       const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8);
-      state.currentAnswer = a * b; ui.q.textContent = `${a} × ${b} = ?`;
-      const choices = new Set([state.currentAnswer]);
-      while (choices.size < 4) { const delta = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? -1 : 1); choices.add(Math.max(4, state.currentAnswer + delta * (Math.random() < 0.5 ? 1 : a))); }
+      state.currentAnswer = a * b; state.currentQuestion = { a, b };
+      ui.q.textContent = `${a} × ${b} = ?`;
       ui.opts.innerHTML = '';
-      for (const val of [...choices].sort(() => Math.random() - 0.5)) {
+      for (const val of buildMathChoices(a, b)) {
         const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.textContent = String(val);
-        btn.onclick = () => submitAnswer(val, mpCost); ui.opts.appendChild(btn);
+        btn.onclick = () => submitAnswer(val, mpCost, btn); ui.opts.appendChild(btn);
       }
       ui.modal.classList.add('open');
     }
 
-    function submitAnswer(val, mpCost) {
-      if (!state.mathOpen) return;
+    function submitAnswer(val, mpCost, btnEl) {
+      if (!state.mathOpen || state.mathLocked) return;
+      state.mathLocked = true; // 鎖定作答，避免連點/雙擊重複觸發
+      ui.opts.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; });
       if (val === state.currentAnswer) {
         state.mp = Math.max(0, state.mp - mpCost);
         state.castAnimTimer = 0.45;
@@ -2432,23 +2579,33 @@
         }
         state.mathOpen = false; closeModal('math-modal'); syncHUD();
       } else {
-        state.castCooldown = 0.85; ui.fb.textContent = '答錯！施法中斷，冷卻 0.85 秒...';
-        setTimeout(() => closeModal('math-modal'), 450);
+        state.castCooldown = 0.85;
+        const q = state.currentQuestion || {};
+        if (btnEl) btnEl.classList.add('is-wrong');
+        ui.opts.querySelectorAll('.opt-btn').forEach(b => {
+          if (Number(b.textContent) === state.currentAnswer) b.classList.add('is-correct');
+        });
+        ui.fb.className = 'feedback is-wrong';
+        ui.fb.textContent = `答錯了！${q.a} × ${q.b} ＝ ${state.currentAnswer}，記住再試一次！（不扣 MP）`;
+        clearTimeout(mathFeedbackTimer);
+        mathFeedbackTimer = setTimeout(() => { state.mathOpen = false; closeModal('math-modal'); }, 1600);
       }
     }
 
     // --- 9. 輸入與主迴圈 ---
     document.querySelectorAll('[data-cast]').forEach(b => b.onclick = () => openMathChallenge(b.dataset.cast));
+    const mathCancelBtn = document.getElementById('math-cancel-btn');
+    if (mathCancelBtn) mathCancelBtn.onclick = cancelMathChallenge;
 
     applyCameraZoom(cameraZoom);
     const zoomOutBtn = document.getElementById('zoom-out-btn');
     const zoomInBtn = document.getElementById('zoom-in-btn');
-    if (zoomOutBtn) zoomOutBtn.onclick = () => applyCameraZoom(cameraZoom + 0.18);
-    if (zoomInBtn) zoomInBtn.onclick = () => applyCameraZoom(cameraZoom - 0.18);
+    if (zoomOutBtn) zoomOutBtn.onclick = () => applyCameraZoom(cameraZoom * 1.18);
+    if (zoomInBtn) zoomInBtn.onclick = () => applyCameraZoom(cameraZoom / 1.18);
     renderer.domElement.addEventListener('wheel', (e) => {
       if (state.pausedModal || state.mathOpen) return;
       e.preventDefault();
-      applyCameraZoom(cameraZoom + (e.deltaY > 0 ? 0.12 : -0.12));
+      applyCameraZoom(cameraZoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1));
     }, { passive: false });
 
     document.getElementById('tree-btn').onclick = () => openModal('skill-modal');
@@ -2786,6 +2943,64 @@
     }
     syncHUD();
 
+    // 存檔/雲端按鈕綁定與讀檔（v11：原誤植於 animate 寶石拾取分支內，移回初始化）
+    const saveExportBtn = document.getElementById('save-export-btn');
+    const saveImportBtn = document.getElementById('save-import-btn');
+    const saveResetBtn = document.getElementById('save-reset-btn');
+    if (saveExportBtn) saveExportBtn.onclick = exportSaveCode;
+    if (saveImportBtn) saveImportBtn.onclick = importSaveCode;
+    if (saveResetBtn) saveResetBtn.onclick = resetSavedProgress;
+    const resetConfirmBtn = document.getElementById('reset-confirm-btn');
+    const resetCancelBtn = document.getElementById('reset-cancel-btn');
+    if (resetConfirmBtn) resetConfirmBtn.onclick = confirmResetSavedProgress;
+    if (resetCancelBtn) resetCancelBtn.onclick = () => closeModal('reset-modal');
+    loadGameProgress();
+    syncHUD(); // 讀檔後刷新 HUD（此時 saveReady 已開放，寫回的是載入後狀態）
+    window.addEventListener('beforeunload', () => saveGameProgress(true));
+
+    const titleCloudBtn = document.getElementById('title-cloud-btn');
+    if (titleCloudBtn) titleCloudBtn.onclick = () => { if (cloudBtn) cloudBtn.click(); else openModal('cloud-modal'); };
+    const cloudBtn = document.getElementById('cloud-btn');
+    if (cloudBtn) cloudBtn.onclick = (e) => {
+      if (e) e.preventDefault();
+      const s = cloudSession || getSavedCloudSession();
+      if (s) {
+        document.getElementById('cloud-slot-input').value = s.slotKey;
+        document.getElementById('cloud-pin-input').value = s.pin;
+      }
+      const cm = document.getElementById('cloud-modal');
+      if (cm) cm.classList.add('open');
+      if (typeof openModal === 'function') openModal('cloud-modal');
+    };
+    document.getElementById('cloud-login-btn').onclick = () => cloudRegisterOrLogin(
+      'load',
+      document.getElementById('cloud-slot-input').value,
+      document.getElementById('cloud-pin-input').value
+    );
+    document.getElementById('cloud-register-btn').onclick = () => cloudRegisterOrLogin(
+      'register',
+      document.getElementById('cloud-slot-input').value,
+      document.getElementById('cloud-pin-input').value
+    );
+    document.getElementById('cloud-sync-now-btn').onclick = async () => {
+      if (!cloudSession) { alert('請先輸入代號與 PIN 載入或建立存檔。'); return; }
+      const ok = await syncCloudSave(true);
+      showSaveNotice(ok ? '雲端存檔已同步' : '雲端同步失敗');
+    };
+    document.getElementById('cloud-logout-btn').onclick = () => {
+      logoutCloudSession();
+      closeModal('cloud-modal');
+    };
+    const restoredSession = getSavedCloudSession();
+    if (restoredSession) {
+      cloudSession = restoredSession;
+      setCloudStatusText(`已登入：${cloudSession.slotKey}`);
+    }
+    setInterval(() => { syncCloudSave(false); }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') syncCloudSave(true);
+    });
+
     function animate(now) {
       requestAnimationFrame(animate);
       try {
@@ -2883,57 +3098,6 @@
           const g = gems[i]; g.mesh.rotation.y += rawDt * 2.5; g.life -= dt;
           if (g.mesh.position.distanceTo(playerRoot.position) < 1.65) { state.hp = Math.min(state.maxHp, state.hp + g.heal); showBanner(`拾取生命寶石 +${g.heal} HP`, '#34d399'); syncHUD();
 
-    const saveExportBtn = document.getElementById('save-export-btn');
-    const saveImportBtn = document.getElementById('save-import-btn');
-    const saveResetBtn = document.getElementById('save-reset-btn');
-    if (saveExportBtn) saveExportBtn.onclick = exportSaveCode;
-    if (saveImportBtn) saveImportBtn.onclick = importSaveCode;
-    if (saveResetBtn) saveResetBtn.onclick = resetSavedProgress;
-    loadGameProgress();
-    window.addEventListener('beforeunload', () => saveGameProgress(true));
-
-    const titleCloudBtn = document.getElementById('title-cloud-btn');
-    if (titleCloudBtn) titleCloudBtn.onclick = () => { if (cloudBtn) cloudBtn.click(); else openModal('cloud-modal'); };
-    const cloudBtn = document.getElementById('cloud-btn');
-    if (cloudBtn) cloudBtn.onclick = (e) => {
-      if (e) e.preventDefault();
-      const s = cloudSession || getSavedCloudSession();
-      if (s) {
-        document.getElementById('cloud-slot-input').value = s.slotKey;
-        document.getElementById('cloud-pin-input').value = s.pin;
-      }
-      const cm = document.getElementById('cloud-modal');
-      if (cm) cm.classList.add('open');
-      if (typeof openModal === 'function') openModal('cloud-modal');
-    };
-    document.getElementById('cloud-login-btn').onclick = () => cloudRegisterOrLogin(
-      'load',
-      document.getElementById('cloud-slot-input').value,
-      document.getElementById('cloud-pin-input').value
-    );
-    document.getElementById('cloud-register-btn').onclick = () => cloudRegisterOrLogin(
-      'register',
-      document.getElementById('cloud-slot-input').value,
-      document.getElementById('cloud-pin-input').value
-    );
-    document.getElementById('cloud-sync-now-btn').onclick = async () => {
-      if (!cloudSession) { alert('請先輸入代號與 PIN 載入或建立存檔。'); return; }
-      const ok = await syncCloudSave(true);
-      showSaveNotice(ok ? '雲端存檔已同步' : '雲端同步失敗');
-    };
-    document.getElementById('cloud-logout-btn').onclick = () => {
-      logoutCloudSession();
-      closeModal('cloud-modal');
-    };
-    const restoredSession = getSavedCloudSession();
-    if (restoredSession) {
-      cloudSession = restoredSession;
-      setCloudStatusText(`已登入：${cloudSession.slotKey}`);
-    }
-    setInterval(() => { syncCloudSave(false); }, 30000);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') syncCloudSave(true);
-    });
 
  scene.remove(g.mesh); gems.splice(i, 1); continue; }
           if (g.life <= 0) { scene.remove(g.mesh); gems.splice(i, 1); }
@@ -3134,7 +3298,7 @@
           e.shadow.position.x = e.group.position.x; e.shadow.position.z = e.group.position.z;
 
           const proj = e.group.position.clone().add(new THREE.Vector3(0, e.isBoss ? 5.2 : 2.6, 0)).project(camera);
-          if (proj.z < 1) {
+          if (proj.z < 1 && Math.abs(proj.x) < 1.15 && Math.abs(proj.y) < 1.15) {
             e.barEl.style.display = 'block';
               if (e.isBoss && !e._bossAura) {
                 const aura = new THREE.Mesh(
@@ -3146,7 +3310,10 @@
                 e.group.add(aura);
                 e._bossAura = aura;
               }
-              if (e._bossAura) e._bossAura.rotation.z += rawDt * 1.4; e.barEl.style.left = `${(proj.x * 0.5 + 0.5) * innerWidth}px`; e.barEl.style.top = `${(-proj.y * 0.5 + 0.5) * innerHeight}px`;
+              if (e._bossAura) e._bossAura.rotation.z += rawDt * 1.4; const barHalfW = (e.isBoss ? 73 : 46);
+              const barX = Math.max(barHalfW, Math.min(innerWidth - barHalfW, (proj.x * 0.5 + 0.5) * innerWidth));
+              const barY = Math.max(52, Math.min(innerHeight - 8, (-proj.y * 0.5 + 0.5) * innerHeight));
+              e.barEl.style.left = `${barX}px`; e.barEl.style.top = `${barY}px`;
             e.barEl.querySelector('.hp-num').textContent = `${Math.max(0, Math.ceil(e.hp))}/${Math.ceil(e.maxHp)}`;
             e.barEl.querySelector('.e-hp-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
             const tags = []; if (e.frozenTimer > 0) tags.push('冰封'); else if (e.chillTimer > 0) tags.push('寒冷'); if (e.burnTimer > 0) tags.push('灼燒'); if (e.shockTimer > 0) tags.push('麻痺');

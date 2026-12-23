@@ -7,7 +7,7 @@
 (function () {
   const GAS_WEB_APP_URL =
     window.GAS_WEB_APP_URL ||
-    'https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec';
+    'https://script.google.com/macros/s/AKfycbyytSrv5dVJWHAfF97S8UDXShMysRTX7jI3SLBEs-W844Hhz2ZswHP1fCHH41OOXtP1lg/exec';
   const LOCAL_STORAGE_KEY = 'elemental_9x9_cloud_session_v1';
   const SAVE_CACHE_PREFIX = 'elemental_9x9_save_cache_';
   const REQUEST_TIMEOUT_MS = 15000;
