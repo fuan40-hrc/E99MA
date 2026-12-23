@@ -803,45 +803,101 @@
     };
     let muted = false;
     try { muted = localStorage.getItem('e99ma_audio_muted') === '1'; } catch (_) {}
-    let unlocked = false, scene = 'menu', battleTimer = null, lastHitAt = 0;
-    const bgmEls = {};
-    for (const [k, v] of Object.entries(BGM)) {
-      const a = new Audio(v.src); a.loop = true; a.preload = 'auto'; a.volume = 0;
-      bgmEls[k] = a;
-    }
+    // ===== 單一 BGM 通道 =====
+    // 全域只有一個 Audio 元素，切換場景時換 src，物理上不可能多首疊加。
+    // 舊版三首各一個元素、靠「音量淡到 0 才 pause」，但 iOS Safari 的 volume
+    // 唯讀、設定無效，音量永遠到不了 0，舊曲永遠不停、越切疊越多層。
+    let scene = 'menu';        // 目標場景
+    let loadedKey = 'menu';    // 目前元素載入的曲目
+    let ready = false;         // 是否已成功 play() 過（瀏覽器已解鎖）
+    let pendingSwitch = false; // 淡出切換進行中
+    let gen = 0;               // 切換世代，作廢過期的非同步回呼
+    let fadeTimer = null, battleTimer = null, lastHitAt = 0, resumeOnVisible = false;
+    const bgm = new Audio(BGM.menu.src);
+    bgm.loop = true; bgm.preload = 'auto';
     const sfxEls = {};
     for (const [k, [src]] of Object.entries(SFX)) { const a = new Audio(src); a.preload = 'auto'; sfxEls[k] = a; }
 
-    function fade(a, target, ms) {
-      clearInterval(a._fadeTimer);
-      const step = (target - a.volume) / Math.max(1, ms / 50);
-      a._fadeTimer = setInterval(() => {
-        a.volume = Math.min(1, Math.max(0, a.volume + step));
-        if ((step > 0 && a.volume >= target) || (step < 0 && a.volume <= target)) {
-          a.volume = target; clearInterval(a._fadeTimer);
-          if (target === 0) a.pause();
-        }
+    function setVol(v) { try { bgm.volume = Math.min(1, Math.max(0, v)); } catch (_) {} }
+    function updateHint() {
+      const hint = document.getElementById('music-hint');
+      if (!hint) return;
+      if (scene !== 'menu') { hint.style.display = 'none'; return; }
+      if (muted) { hint.textContent = '🔇 已靜音，點右上角 🔊 開啟音樂'; hint.style.display = ''; }
+      else if (!ready) { hint.textContent = '🎵 點任意處開啟音樂（右上角可靜音）'; hint.style.display = ''; }
+      else hint.style.display = 'none';
+    }
+    // 以「時間步數」判定淡出/淡入完成，不看音量值（iOS 音量唯讀也不會卡住）
+    function fadeTo(target, ms, done) {
+      if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+      const startVol = bgm.volume;
+      const steps = Math.max(1, Math.round(ms / 50));
+      let i = 0;
+      fadeTimer = setInterval(() => {
+        i += 1;
+        setVol(startVol + (target - startVol) * (i / steps));
+        if (i >= steps) { clearInterval(fadeTimer); fadeTimer = null; if (done) done(); }
       }, 50);
     }
-    function applyScene() {
-      if (!unlocked) return;
-      for (const [k, a] of Object.entries(bgmEls)) {
-        if (k === scene && !muted) { a.play().catch(() => {}); fade(a, BGM[k].vol, 900); }
-        else fade(a, 0, 700);
+    function clearFade() {
+      if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+      pendingSwitch = false;
+    }
+    // 播放目前 scene 的曲目（必要時換 src）。play() 被拒不假裝成功：
+    // ready 維持 false、提示保留，下一次手勢會再重試。
+    function startCurrent(myGen) {
+      if (myGen !== gen) return;
+      pendingSwitch = false;
+      if (muted) { bgm.pause(); updateHint(); return; }
+      if (loadedKey !== scene) { bgm.src = BGM[scene].src; loadedKey = scene; }
+      if (document.hidden) { // 背景中不偷播（如戰鬥結束的延遲切回），回前景再續
+        bgm.pause(); if (ready) resumeOnVisible = true; updateHint(); return;
       }
+      setVol(0);
+      let p;
+      try { p = bgm.play(); } catch (_) { ready = false; updateHint(); return; }
+      if (p && p.then) {
+        p.then(() => { if (myGen !== gen) return; ready = true; updateHint(); fadeTo(BGM[scene].vol, 700); })
+         .catch(() => { if (myGen !== gen) return; ready = false; updateHint(); });
+      } else { ready = true; updateHint(); fadeTo(BGM[scene].vol, 700); }
     }
-    function setScene(next) { scene = next; applyScene(); }
-    function unlock() {
-      if (unlocked) return; unlocked = true;
-      const hint = document.getElementById('music-hint'); if (hint) hint.style.display = 'none';
-      applyScene();
+    // 冪等：已在播正確曲目就什麼都不做；否則（重）試播放。
+    // 每次手勢都呼叫，解鎖失敗下一次手勢自動重試，不會永久無聲。
+    function ensurePlaying() {
+      if (muted || pendingSwitch) { updateHint(); return; }
+      if (loadedKey === scene && !bgm.paused) { ready = true; updateHint(); return; }
+      startCurrent(gen);
     }
+    function setScene(next) {
+      if (!BGM[next]) return;
+      if (next !== 'battle' && battleTimer) { clearTimeout(battleTimer); battleTimer = null; }
+      if (next === scene) { // 冪等：同場景不重啟、不疊加
+        if (ready && !muted && bgm.paused && loadedKey === scene) ensurePlaying();
+        updateHint(); return;
+      }
+      scene = next; gen += 1; const myGen = gen;
+      clearFade();
+      if (muted) { // 靜音直接停並預載目標曲，取消靜音時播正確場景
+        bgm.pause();
+        if (loadedKey !== scene) { bgm.src = BGM[scene].src; loadedKey = scene; }
+        updateHint(); return;
+      }
+      if (!bgm.paused && loadedKey !== scene) {
+        pendingSwitch = true;
+        fadeTo(0, 300, () => { if (myGen !== gen) return; bgm.pause(); startCurrent(myGen); });
+      } else {
+        bgm.pause(); startCurrent(myGen);
+      }
+      updateHint();
+    }
+    function unlock() { ensurePlaying(); }
     function play(name) {
-      if (!unlocked || muted || !sfxEls[name]) return;
+      if (muted || !sfxEls[name]) return;
       if (name === 'hit') { const now = performance.now(); if (now - lastHitAt < 140) return; lastHitAt = now; }
       try {
-        const a = sfxEls[name].cloneNode(); a.volume = SFX[name][1];
-        a.play().catch(() => {});
+        const a = sfxEls[name].cloneNode();
+        try { a.volume = SFX[name][1]; } catch (_) {}
+        const p = a.play(); if (p && p.catch) p.catch(() => {});
       } catch (_) {}
     }
     function syncMuteBtns() {
@@ -853,16 +909,29 @@
     function setMuted(m) {
       muted = m;
       try { localStorage.setItem('e99ma_audio_muted', m ? '1' : '0'); } catch (_) {}
-      syncMuteBtns(); applyScene();
+      syncMuteBtns();
+      if (m) { gen += 1; clearFade(); bgm.pause(); } // 直接停，不靠淡出
+      else ensurePlaying(); // 在點擊手勢內立即恢復目前場景配樂
+      updateHint();
     }
-    document.addEventListener('pointerdown', unlock, { capture: true });
-    document.addEventListener('keydown', unlock, { capture: true });
+    // 每次手勢都嘗試解鎖（冪等），涵蓋 iOS 對手勢時機的嚴格要求
+    ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
+      document.addEventListener(ev, unlock, { capture: true, passive: true }));
     document.addEventListener('click', (e) => {
       const btn = e.target.closest && e.target.closest('button');
       if (!btn || btn.classList.contains('opt-btn') || btn.classList.contains('mute-btn')) return;
       play('click');
     });
-    document.querySelectorAll('.mute-btn').forEach(b => b.addEventListener('click', () => { unlock(); setMuted(!muted); }));
+    document.querySelectorAll('.mute-btn').forEach(b => b.addEventListener('click', () => setMuted(!muted)));
+    // 切到背景先停、回來再續播；單一通道不會疊加或遺失場景狀態
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        resumeOnVisible = ready && !muted && (!bgm.paused || pendingSwitch);
+        clearFade(); bgm.pause();
+      } else if (resumeOnVisible) {
+        resumeOnVisible = false; ensurePlaying();
+      }
+    });
     const aboutBtn = document.getElementById('about-btn');
     const aboutModal = document.getElementById('about-modal');
     if (aboutBtn && aboutModal) {
@@ -870,16 +939,22 @@
       aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.remove('open'); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') aboutModal.classList.remove('open'); });
     }
-    syncMuteBtns();
+    syncMuteBtns(); updateHint();
     return {
       play, setScene, unlock,
-      battleStart() { clearTimeout(battleTimer); setScene('battle'); },
+      battleStart() { if (battleTimer) { clearTimeout(battleTimer); battleTimer = null; } setScene('battle'); },
       // 答題結束後延遲 6 秒才切回探索，避免連續施放時音樂頻繁跳動
-      battleEnd() { clearTimeout(battleTimer); battleTimer = setTimeout(() => { if (scene === 'battle') setScene('town'); }, 6000); },
-      getState: () => ({ muted, unlocked, scene,
-        playing: Object.fromEntries(Object.entries(bgmEls).map(([k, a]) => [k, { paused: a.paused, volume: +a.volume.toFixed(3), readyState: a.readyState }])) }),
+      battleEnd() {
+        if (battleTimer) clearTimeout(battleTimer);
+        battleTimer = setTimeout(() => { battleTimer = null; if (scene === 'battle') setScene('town'); }, 6000);
+      },
+      getState: () => ({ muted, unlocked: ready, scene, loadedKey, pendingSwitch,
+        playing: Object.fromEntries(Object.keys(BGM).map(k => [k, {
+          paused: !(loadedKey === k && !bgm.paused),
+          volume: loadedKey === k ? +bgm.volume.toFixed(3) : 0,
+          readyState: loadedKey === k ? bgm.readyState : 0 }])) }),
     };
-  })();
+    })();
   </script>
   <script type="module">
     import * as THREE from 'three';
