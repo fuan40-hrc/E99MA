@@ -223,6 +223,38 @@
     }
     #home-btn:hover { transform: scale(1.07); background: rgba(30, 41, 59, 0.98); }
 
+    .spell-slot-btn {
+      display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      min-width: 158px; padding: 7px 12px; border-radius: 12px; cursor: pointer;
+      background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(253, 224, 71, 0.36);
+      color: #f8fafc; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      text-align: left;
+    }
+    .spell-slot-btn:hover { transform: translateY(-1px); border-color: rgba(253, 224, 71, 0.78); background: rgba(30, 41, 59, 0.94); }
+    .spell-slot-btn:active { transform: scale(0.97); }
+    .spell-slot-head { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 11px; color: #94a3b8; gap: 8px; }
+    .spell-slot-main { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #fde68a; font-weight: 700; }
+    .zoom-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .zoom-btn {
+      width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgba(253, 224, 71, 0.35);
+      background: rgba(30, 41, 59, 0.9); color: #fde047; font-weight: 700; font-size: 14px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .zoom-btn:active { transform: scale(0.94); }
+    .zoom-label { min-width: 44px; text-align: center; font-size: 11px; color: #e2e8f0; font-weight: 700; }
+    @media (max-width: 720px) {
+      .spell-slot-btn { min-width: 104px; padding: 5px 8px; }
+      .spell-slot-main { font-size: 11px; gap: 5px; }
+      .spell-slot-head { font-size: 10px; }
+      .bottom-row { gap: 5px; }
+      .action-btn { padding: 6px 8px; font-size: 11px; }
+      .controls-tip { display: none; }
+    }
+
     .skill-icon {
       width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
       flex: 0 0 auto; vertical-align: middle; border-radius: 6px;
@@ -324,7 +356,7 @@
     <canvas id="title-canvas"></canvas>
     <div class="title-vignette"></div>
     <div class="title-content">
-      <button id="start-game-btn" class="start-btn" type="button">開始 START</button>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;"><button id="start-game-btn" class="start-btn" type="button">開始 START</button><button id="title-cloud-btn" class="action-btn" type="button" style="padding:8px 18px;font-size:13px;">☁️ 雲端存檔登入／註冊</button></div>
       <div class="title-layers-hint" style="margin-bottom: 12px;">返回主畫面後再次按 START 將保留目前等級、技能與裝備進度</div>
     </div>
     <footer class="title-footer" aria-label="網站頁尾資訊">
@@ -371,17 +403,32 @@
 
     <div class="bottom-wrap">
       <div class="slot-bar">
-        <div class="equip-slot"><span>[Z] 火系裝備</span><strong id="slot-fire-name" class="slot-name-wrap">Lv.1 火花術 ★</strong></div>
-        <div class="equip-slot"><span>[X] 冰系裝備</span><strong id="slot-ice-name" class="slot-name-wrap">Lv.1 冰錐術 ★</strong></div>
-        <div class="equip-slot"><span>[C] 雷系裝備</span><strong id="slot-lightning-name" class="slot-name-wrap">Lv.1 電擊術 ★</strong></div>
+        <button id="cast-btn-fire" class="spell-slot-btn" data-cast="fire" type="button" title="施放火系魔法 (Z)">
+          <span class="spell-slot-head"><span>[Z] 火系</span><span>施放</span></span>
+          <strong id="slot-fire-name" class="spell-slot-main">Lv.1 火花術 ★</strong>
+        </button>
+        <button id="cast-btn-ice" class="spell-slot-btn" data-cast="ice" type="button" title="施放冰系魔法 (X)">
+          <span class="spell-slot-head"><span>[X] 冰系</span><span>施放</span></span>
+          <strong id="slot-ice-name" class="spell-slot-main">Lv.1 冰錐術 ★</strong>
+        </button>
+        <button id="cast-btn-lightning" class="spell-slot-btn" data-cast="lightning" type="button" title="施放雷系魔法 (C)">
+          <span class="spell-slot-head"><span>[C] 雷系</span><span>施放</span></span>
+          <strong id="slot-lightning-name" class="spell-slot-main">Lv.1 電擊術 ★</strong>
+        </button>
+        <div class="zoom-pill" aria-label="視角縮放">
+          <button id="zoom-out-btn" class="zoom-btn" type="button" title="拉遠視角">－</button>
+          <span id="zoom-label" class="zoom-label">100%</span>
+          <button id="zoom-in-btn" class="zoom-btn" type="button" title="拉近視角">＋</button>
+        </div>
       </div>
       <div class="bottom-row">
-        <button id="cast-btn-fire" class="action-btn" data-cast="fire" type="button"><span class="btn-cast-inner"><span id="cast-icon-fire" class="skill-icon"></span><span>火系 (Z)</span></span></button>
-        <button id="cast-btn-ice" class="action-btn" data-cast="ice" type="button"><span class="btn-cast-inner"><span id="cast-icon-ice" class="skill-icon"></span><span>冰系 (X)</span></span></button>
-        <button id="cast-btn-lightning" class="action-btn" data-cast="lightning" type="button"><span class="btn-cast-inner"><span id="cast-icon-lightning" class="skill-icon"></span><span>雷系 (C)</span></span></button>
         <button id="tree-btn" class="action-btn" type="button">技能樹 (T)</button>
         <button id="gear-btn" class="action-btn" type="button">裝備 (I)</button>
         <button id="stat-btn" class="action-btn" type="button">能力雷達圖 (K)</button>
+        <button id="cloud-btn" class="action-btn" type="button">☁️ <span id="cloud-status-text">雲端：未登入</span></button>
+        <button id="save-export-btn" class="action-btn" type="button">💾 匯出存檔</button>
+        <button id="save-import-btn" class="action-btn" type="button">📥 匯入存檔</button>
+        <button id="save-reset-btn" class="action-btn" type="button">🗑️ 重置存檔</button>
         <button id="gm-btn" class="action-btn" type="button" style="border-color:#f43f5e;background:linear-gradient(135deg,#881337,#4c0519);">🛠️ GM 測試</button>
       </div>
     </div>
@@ -610,6 +657,15 @@
 
     const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
     const camOffset = new THREE.Vector3(0, 16.5, 16.0);
+    let cameraZoom = window.innerWidth <= 720 ? 1.35 : 1.0;
+    const CAMERA_ZOOM_MIN = 0.72;
+    const CAMERA_ZOOM_MAX = 1.75;
+    function applyCameraZoom(val) {
+      cameraZoom = Math.max(CAMERA_ZOOM_MIN, Math.min(CAMERA_ZOOM_MAX, val));
+      const lbl = document.getElementById('zoom-label');
+      if (lbl) lbl.textContent = `${Math.round((1 / cameraZoom) * 100)}%`;
+    }
+
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(innerWidth, innerHeight);
@@ -990,6 +1046,280 @@
       if (state.maxMp > prevMaxMp) state.mp = Math.min(state.maxMp, state.mp + (state.maxMp - prevMaxMp));
     }
 
+    
+    const SAVE_STORAGE_KEY = 'elemental_9x9_math_rpg_save_v1';
+
+    const CLOUD_SAVE_URL = 'https://script.google.com/macros/s/AKfycbzkfZ-fTL9lkgcF0k4UIcA-iCvE45X-_1VhjXRTrbeXihSTrVJnDxgjA6MfdQ7d9fgV0Q/exec';
+    const CLOUD_SLOT_KEY = 'elemental_9x9_cloud_slot_v1';
+    let cloudSession = null;
+    let cloudDirty = false;
+    let cloudSyncing = false;
+    let lastCloudSyncAt = 0;
+
+    function getSavedCloudSession() {
+      try {
+        const raw = sessionStorage.getItem(CLOUD_SLOT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.slotKey && parsed.pin) return parsed;
+      } catch (_) {}
+      return null;
+    }
+
+    function setCloudStatusText(text) {
+      const el = document.getElementById('cloud-status-text');
+      if (el) el.textContent = text;
+    }
+
+    async function callCloudSaveApi(bodyObj) {
+      if (!CLOUD_SAVE_URL) return { ok: false, error: '尚未設定雲端網址' };
+      const res = await fetch(CLOUD_SAVE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj),
+      });
+      const text = await res.text();
+      return JSON.parse(text);
+    }
+
+    async function cloudRegisterOrLogin(mode, rawSlotKey, rawPin) {
+      const slotKey = String(rawSlotKey || '').trim().toUpperCase().replace(/\s+/g, '');
+      const pin = String(rawPin || '').trim();
+      if (!slotKey || !/^\d{4,8}$/.test(pin) && !/^[A-Z0-9_-]{2,20}$/.test(slotKey)) {
+        alert('請輸入有效代號與 4～8 位數字 PIN。');
+        return false;
+      }
+      if (!/^\d{4,8}$/.test(pin)) {
+        alert('PIN 需為 4～8 位數字。');
+        return false;
+      }
+      setCloudStatusText('連線中...');
+      try {
+        const payload = buildSavePayload();
+        const data = await callCloudSaveApi({ action: mode, slotKey, pin, payload });
+        if (!data || !data.ok) {
+          setCloudStatusText('同步失敗');
+          alert((data && data.error) || '雲端操作失敗');
+          return false;
+        }
+        cloudSession = { slotKey: data.slotKey || slotKey, pin };
+        try { sessionStorage.setItem(CLOUD_SLOT_KEY, JSON.stringify(cloudSession)); } catch (_) {}
+        if (mode === 'load' && data.payload && typeof data.payload === 'object') {
+          const localSave = buildSavePayload();
+          const localTime = Date.parse(localSave.savedAt || 0) || 0;
+          const cloudTime = Date.parse(data.updatedAt || 0) || 0;
+          const localHasProgress = (localSave.level > 1 || localSave.kills > 0);
+          const cloudHasProgress = ((data.payload.level || 1) > 1 || (data.payload.kills || 0) > 0);
+          if (localHasProgress && cloudHasProgress && Math.abs(localTime - cloudTime) > 15000) {
+            const useCloud = confirm(
+              `偵測到本機與雲端皆有進度：\n` +
+              `・雲端：Lv.${data.payload.level || 1} / 擊殺 ${data.payload.kills || 0}\n` +
+              `・本機：Lv.${localSave.level} / 擊殺 ${localSave.kills}\n\n` +
+              `按「確定」使用雲端進度；按「取消」保留本機並上傳覆蓋雲端。`
+            );
+            if (useCloud) {
+              applySavePayload(data.payload);
+              saveGameProgress(true);
+              syncHUD();
+            } else {
+              await syncCloudSave(true);
+            }
+          } else {
+            applySavePayload(data.payload);
+            saveGameProgress(true);
+            syncHUD();
+          }
+        } else {
+          await syncCloudSave(true);
+        }
+        setCloudStatusText(`已登入：${cloudSession.slotKey}`);
+        showSaveNotice(`雲端已連線（${cloudSession.slotKey}）`);
+        closeModal('cloud-modal');
+        return true;
+      } catch (err) {
+        setCloudStatusText('離線／連線失敗');
+        alert('無法連線到雲端存檔服務，已保留本機存檔。');
+        return false;
+      }
+    }
+
+    async function syncCloudSave(force = false) {
+      if (!cloudSession || cloudSyncing) return false;
+      const now = Date.now();
+      if (!force && (!cloudDirty || now - lastCloudSyncAt < 25000)) return false;
+      cloudSyncing = true;
+      setCloudStatusText(`同步中（${cloudSession.slotKey}）...`);
+      try {
+        const data = await callCloudSaveApi({
+          action: 'save',
+          slotKey: cloudSession.slotKey,
+          pin: cloudSession.pin,
+          payload: buildSavePayload(),
+        });
+        if (data && data.ok) {
+          cloudDirty = false;
+          lastCloudSyncAt = Date.now();
+          setCloudStatusText(`已同步：${cloudSession.slotKey}`);
+          return true;
+        }
+        setCloudStatusText(`同步失敗：${cloudSession.slotKey}`);
+        return false;
+      } catch (_) {
+        setCloudStatusText(`離線快取：${cloudSession.slotKey}`);
+        return false;
+      } finally {
+        cloudSyncing = false;
+      }
+    }
+
+    function logoutCloudSession() {
+      cloudSession = null;
+      cloudDirty = false;
+      try { sessionStorage.removeItem(CLOUD_SLOT_KEY); } catch (_) {}
+      setCloudStatusText('雲端：未登入');
+      showSaveNotice('已登出雲端代號');
+    }
+
+    let saveToastTimer = null;
+    function showSaveNotice(msg) {
+      let el = document.getElementById('save-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'save-toast';
+        el.style.cssText = 'position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;padding:6px 14px;border-radius:999px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.65);color:#e0f2fe;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,0.4);';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(saveToastTimer);
+      saveToastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+    }
+
+    function buildSavePayload() {
+      return {
+        v: 1,
+        savedAt: new Date().toISOString(),
+        level: state.level,
+        xp: state.xp,
+        xpToNext: state.xpToNext,
+        skillPoints: state.skillPoints,
+        attrPoints: state.attrPoints,
+        stats: { ...state.stats },
+        unlockedLv: { ...state.unlockedLv },
+        stars: {
+          ice: { ...state.stars.ice },
+          fire: { ...state.stars.fire },
+          lightning: { ...state.stars.lightning },
+        },
+        equippedLv: { ...state.equippedLv },
+        equippedGear: { ...state.equippedGear },
+        bag: Array.isArray(state.bag) ? [...state.bag] : [],
+        lastBossLevel: state.lastBossLevel,
+        hp: state.hp,
+        mp: state.mp,
+        kills: state.kills,
+        elemResonance: state.elemResonance,
+        lastCastElem: state.lastCastElem,
+        pos: (typeof playerRoot !== 'undefined' && playerRoot) ? { x: playerRoot.position.x, z: playerRoot.position.z } : null,
+      };
+    }
+
+    function saveGameProgress(silent = false) {
+      try {
+        const payload = buildSavePayload();
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        cloudDirty = true;
+        if (!silent) showSaveNotice('已自動保存進度');
+      } catch (err) {
+        console.warn('Save failed:', err);
+      }
+    }
+
+    function applySavePayload(data) {
+      if (!data || typeof data !== 'object') return false;
+      state.level = Math.max(1, Number(data.level) || 1);
+      state.xp = Math.max(0, Number(data.xp) || 0);
+      state.xpToNext = Math.max(3, Number(data.xpToNext) || 3);
+      state.skillPoints = Math.max(0, Number(data.skillPoints) || 0);
+      state.attrPoints = Math.max(0, Number(data.attrPoints) || 0);
+      if (data.stats) state.stats = { ...state.stats, ...data.stats };
+      if (data.unlockedLv) state.unlockedLv = { ...state.unlockedLv, ...data.unlockedLv };
+      if (data.stars) {
+        for (const el of ['ice', 'fire', 'lightning']) {
+          if (data.stars[el]) state.stars[el] = { ...state.stars[el], ...data.stars[el] };
+        }
+      }
+      if (data.equippedLv) state.equippedLv = { ...state.equippedLv, ...data.equippedLv };
+      if (data.equippedGear) state.equippedGear = { ...state.equippedGear, ...data.equippedGear };
+      if (Array.isArray(data.bag)) state.bag = [...data.bag];
+      state.lastBossLevel = Number(data.lastBossLevel) || 0;
+      state.kills = Number(data.kills) || 0;
+      state.elemResonance = Number(data.elemResonance) || 0;
+      state.lastCastElem = data.lastCastElem || null;
+      recomputeDerivedStats();
+      state.hp = Math.max(1, Math.min(state.maxHp, Number(data.hp) || state.maxHp));
+      state.mp = Math.max(0, Math.min(state.maxMp, Number(data.mp) || state.maxMp));
+      if (data.pos && typeof playerRoot !== 'undefined' && playerRoot && Number.isFinite(data.pos.x) && Number.isFinite(data.pos.z)) {
+        playerRoot.position.x = data.pos.x;
+        playerRoot.position.z = data.pos.z;
+      }
+      return true;
+    }
+
+    function loadGameProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (applySavePayload(parsed)) {
+          showSaveNotice(`已載入存檔（Lv.${state.level}）`);
+          return true;
+        }
+      } catch (err) {
+        console.warn('Load failed:', err);
+      }
+      return false;
+    }
+
+    function exportSaveCode() {
+      try {
+        const json = JSON.stringify(buildSavePayload());
+        const b64 = btoa(unescape(encodeURIComponent(json)));
+        const blob = new Blob([b64], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `math-rpg-save-lv${state.level}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showSaveNotice('已匯出存檔碼檔案');
+      } catch (err) {
+        console.warn('Export failed:', err);
+      }
+    }
+
+    function importSaveCode() {
+      const input = prompt('請貼上存檔碼（或取消）：');
+      if (!input) return;
+      try {
+        const json = decodeURIComponent(escape(atob(input.trim())));
+        const parsed = JSON.parse(json);
+        if (applySavePayload(parsed)) {
+          saveGameProgress(true);
+          syncHUD();
+          showSaveNotice(`已匯入存檔（Lv.${state.level}）`);
+        }
+      } catch (err) {
+        alert('存檔碼格式不正確，請重新確認。');
+      }
+    }
+
+    function resetSavedProgress() {
+      if (!confirm('確定要清除本機存檔並重新開始嗎？此動作無法復原。')) return;
+      try { localStorage.removeItem(SAVE_STORAGE_KEY); } catch (_) {}
+      location.reload();
+    }
+
     const ui = {
       enemyBars: document.getElementById('enemy-bars'),
       level: document.getElementById('level'),
@@ -1029,12 +1359,12 @@
         if (slotEl) {
           slotEl.innerHTML = `<span class="skill-icon">${getSkillIconSVG(elem, lv)}</span><span>Lv.${lv} ${skillName} ${'★'.repeat(st)}</span>`;
         }
-        const castIconEl = document.getElementById(`cast-icon-${elem}`);
-        if (castIconEl) castIconEl.innerHTML = getSkillIconSVG(elem, lv);
+        
       }
       const counts = getSetCounts();
       const activeSets = [1, 2, 3, 4, 5].filter(t => counts[t] >= 2).map(t => `Lv.${t}【${GEAR_TABLE[t].setName}】(${counts[t]}件)`);
       ui.setPill.textContent = activeSets.length ? `套裝共鳴：${activeSets.join('、')}` : '套裝共鳴：無（刷怪 5% 掉裝，集齊 2/4/6 件啟動）';
+      saveGameProgress(true);
     }
 
     // --- 4. 技能樹（含 1~5 星升星） ---
@@ -2109,6 +2439,18 @@
 
     // --- 9. 輸入與主迴圈 ---
     document.querySelectorAll('[data-cast]').forEach(b => b.onclick = () => openMathChallenge(b.dataset.cast));
+
+    applyCameraZoom(cameraZoom);
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    if (zoomOutBtn) zoomOutBtn.onclick = () => applyCameraZoom(cameraZoom + 0.18);
+    if (zoomInBtn) zoomInBtn.onclick = () => applyCameraZoom(cameraZoom - 0.18);
+    renderer.domElement.addEventListener('wheel', (e) => {
+      if (state.pausedModal || state.mathOpen) return;
+      e.preventDefault();
+      applyCameraZoom(cameraZoom + (e.deltaY > 0 ? 0.12 : -0.12));
+    }, { passive: false });
+
     document.getElementById('tree-btn').onclick = () => openModal('skill-modal');
     document.getElementById('gear-btn').onclick = () => openModal('gear-modal');
     document.getElementById('stat-btn').onclick = () => openModal('stat-modal');
@@ -2159,8 +2501,8 @@
       else if (k === 'i') { document.getElementById('gear-modal').classList.contains('open') ? closeModal('gear-modal') : openModal('gear-modal'); return; }
       else if (k === 'k') { document.getElementById('stat-modal').classList.contains('open') ? closeModal('stat-modal') : openModal('stat-modal'); return; }
       else if (!state.mathOpen && !state.pausedModal) {
-        if (k === 'z') { e.preventDefault(); openMathChallenge('ice'); }
-        else if (k === 'x') { e.preventDefault(); openMathChallenge('fire'); }
+        if (k === 'z') { e.preventDefault(); openMathChallenge('fire'); }
+        else if (k === 'x') { e.preventDefault(); openMathChallenge('ice'); }
         else if (k === 'c') { e.preventDefault(); openMathChallenge('lightning'); }
       }
     });
@@ -2539,7 +2881,58 @@
 
         for (let i = gems.length - 1; i >= 0; i--) {
           const g = gems[i]; g.mesh.rotation.y += rawDt * 2.5; g.life -= dt;
-          if (g.mesh.position.distanceTo(playerRoot.position) < 1.65) { state.hp = Math.min(state.maxHp, state.hp + g.heal); showBanner(`拾取生命寶石 +${g.heal} HP`, '#34d399'); syncHUD(); scene.remove(g.mesh); gems.splice(i, 1); continue; }
+          if (g.mesh.position.distanceTo(playerRoot.position) < 1.65) { state.hp = Math.min(state.maxHp, state.hp + g.heal); showBanner(`拾取生命寶石 +${g.heal} HP`, '#34d399'); syncHUD();
+
+    const saveExportBtn = document.getElementById('save-export-btn');
+    const saveImportBtn = document.getElementById('save-import-btn');
+    const saveResetBtn = document.getElementById('save-reset-btn');
+    if (saveExportBtn) saveExportBtn.onclick = exportSaveCode;
+    if (saveImportBtn) saveImportBtn.onclick = importSaveCode;
+    if (saveResetBtn) saveResetBtn.onclick = resetSavedProgress;
+    loadGameProgress();
+    window.addEventListener('beforeunload', () => saveGameProgress(true));
+
+    const titleCloudBtn = document.getElementById('title-cloud-btn');
+    if (titleCloudBtn) titleCloudBtn.onclick = () => { if (cloudBtn) cloudBtn.click(); else openModal('cloud-modal'); };
+    const cloudBtn = document.getElementById('cloud-btn');
+    if (cloudBtn) cloudBtn.onclick = () => {
+      const s = cloudSession || getSavedCloudSession();
+      if (s) {
+        document.getElementById('cloud-slot-input').value = s.slotKey;
+        document.getElementById('cloud-pin-input').value = s.pin;
+      }
+      openModal('cloud-modal');
+    };
+    document.getElementById('cloud-login-btn').onclick = () => cloudRegisterOrLogin(
+      'load',
+      document.getElementById('cloud-slot-input').value,
+      document.getElementById('cloud-pin-input').value
+    );
+    document.getElementById('cloud-register-btn').onclick = () => cloudRegisterOrLogin(
+      'register',
+      document.getElementById('cloud-slot-input').value,
+      document.getElementById('cloud-pin-input').value
+    );
+    document.getElementById('cloud-sync-now-btn').onclick = async () => {
+      if (!cloudSession) { alert('請先輸入代號與 PIN 載入或建立存檔。'); return; }
+      const ok = await syncCloudSave(true);
+      showSaveNotice(ok ? '雲端存檔已同步' : '雲端同步失敗');
+    };
+    document.getElementById('cloud-logout-btn').onclick = () => {
+      logoutCloudSession();
+      closeModal('cloud-modal');
+    };
+    const restoredSession = getSavedCloudSession();
+    if (restoredSession) {
+      cloudSession = restoredSession;
+      setCloudStatusText(`已登入：${cloudSession.slotKey}`);
+    }
+    setInterval(() => { syncCloudSave(false); }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') syncCloudSave(true);
+    });
+
+ scene.remove(g.mesh); gems.splice(i, 1); continue; }
           if (g.life <= 0) { scene.remove(g.mesh); gems.splice(i, 1); }
         }
 
@@ -2778,7 +3171,7 @@
 
       state.screenShake = Math.max(0, state.screenShake - rawDt * 1.8);
       const shake = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake : 0;
-      camera.position.lerp(playerRoot.position.clone().add(camOffset), Math.min(1, rawDt * 7));
+      camera.position.lerp(playerRoot.position.clone().addScaledVector(camOffset, cameraZoom), Math.min(1, rawDt * 7));
       camera.position.x += shake; camera.position.z += shake;
       camera.lookAt(playerRoot.position.x, 1.0, playerRoot.position.z);
       renderer.render(scene, camera);
@@ -2796,5 +3189,28 @@
     });
     requestAnimationFrame(animate);
   </script>
+
+  <div id="cloud-modal" class="modal-bg">
+    <div class="math-card" style="max-width:420px;text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:18px;color:#fde68a;">☁️ 班級代號＋PIN 雲端存檔</strong>
+        <button class="close-btn" data-close="cloud-modal" type="button">✕</button>
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;line-height:1.5;">
+        免綁定 Google 帳號，使用班級座號／代號與 4～8 位數字 PIN 跨裝置同步（同時保留本機與匯出／匯入備援）。
+      </div>
+      <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px;">班級／學生代號</label>
+      <input id="cloud-slot-input" type="text" placeholder="例如：5A-03" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;margin-bottom:10px;" />
+      <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px;">PIN 密碼（4～8 位數字）</label>
+      <input id="cloud-pin-input" type="password" inputmode="numeric" placeholder="例如：1234" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;margin-bottom:14px;" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="cloud-login-btn" class="action-btn" type="button" style="flex:1;">載入進度</button>
+        <button id="cloud-register-btn" class="action-btn" type="button" style="flex:1;">建立新代號</button>
+        <button id="cloud-sync-now-btn" class="action-btn" type="button">立即同步</button>
+        <button id="cloud-logout-btn" class="action-btn" type="button">登出</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
