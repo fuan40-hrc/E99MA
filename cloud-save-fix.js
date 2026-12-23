@@ -1,13 +1,16 @@
 /**
- * 班級代號 + PIN 雲端存檔修復模組（防擋點擊 + 事件委派 + GAS 對接）
+ * 班級代號 + PIN 雲端存檔修復模組（防擋點擊 + 事件委派 + GAS 對接 + 離線快取）
  * 使用方式：
  * 1. 將 GAS_WEB_APP_URL 換成你的 /exec 網址
  * 2. 在 index.html 尾端引入：<script src="./cloud-save-fix.js"></script>
  */
 (function () {
-  const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec';
+  const GAS_WEB_APP_URL =
+    window.GAS_WEB_APP_URL ||
+    'https://script.google.com/macros/s/AKfycbyj4iPwMxx5xM9LfMFGD-NeQCLkHbYluZY6xQhXk-RBv7nNiPTcy3I9kIgzTl6ajZXhGA/exec';
   const LOCAL_STORAGE_KEY = 'elemental_9x9_cloud_session_v1';
   const SAVE_CACHE_PREFIX = 'elemental_9x9_save_cache_';
+  const REQUEST_TIMEOUT_MS = 15000;
 
   const state = {
     busy: false,
@@ -16,7 +19,13 @@
 
   function loadSession() {
     try {
-      return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || 'null');
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.slotKey && /^\d{4,8}$/.test(String(parsed.pin || ''))) {
+        return { slotKey: normalizeKey(parsed.slotKey), pin: String(parsed.pin).trim() };
+      }
+      return null;
     } catch (_) {
       return null;
     }
@@ -30,9 +39,33 @@
     } catch (_) {}
   }
 
-  function getDefaultPayload() {
-    const existing = window.gameSavePayload || window.currentSave || null;
-    if (existing && typeof existing === 'object') return existing;
+  function collectGamePayload() {
+    const candidates = [
+      window.gameSavePayload,
+      window.currentSave,
+      typeof window.exportSavePayload === 'function' ? window.exportSavePayload() : null,
+      typeof window.getSaveData === 'function' ? window.getSaveData() : null,
+    ];
+
+    for (const c of candidates) {
+      if (c && typeof c === 'object') {
+        return Object.assign({}, c, {
+          v: Number(c.v) || 1,
+          level: Number(c.level) || 1,
+          kills: Number(c.kills) || 0,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    // Fallback: try reading cached save for active session
+    if (state.session && state.session.slotKey) {
+      const cached = loadLocalSave(state.session.slotKey);
+      if (cached && typeof cached === 'object') {
+        return Object.assign({}, cached, { updatedAt: new Date().toISOString() });
+      }
+    }
+
     return {
       v: 1,
       level: 1,
@@ -42,28 +75,42 @@
   }
 
   function findModalAndInputs() {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const byText = (label) => buttons.find((b) => (b.textContent || '').trim().includes(label));
+    const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+    const byText = (label) =>
+      buttons.find((b) => (b.textContent || '').replace(/\s+/g, '').includes(label));
 
-    const loadBtn = document.querySelector('[data-cloud-action="load"], #cloudLoadBtn') || byText('載入進度');
-    const registerBtn = document.querySelector('[data-cloud-action="register"], #cloudRegisterBtn') || byText('建立新代號');
-    const syncBtn = document.querySelector('[data-cloud-action="sync"], #cloudSyncBtn') || byText('立即同步');
-    const logoutBtn = document.querySelector('[data-cloud-action="logout"], #cloudLogoutBtn') || byText('登出');
+    const loadBtn =
+      document.querySelector('[data-cloud-action="load"], #cloudLoadBtn') || byText('載入進度');
+    const registerBtn =
+      document.querySelector('[data-cloud-action="register"], #cloudRegisterBtn') || byText('建立新代號');
+    const syncBtn =
+      document.querySelector('[data-cloud-action="sync"], #cloudSyncBtn') || byText('立即同步');
+    const logoutBtn =
+      document.querySelector('[data-cloud-action="logout"], #cloudLogoutBtn') || byText('登出');
 
     const anchor = loadBtn || registerBtn || syncBtn || logoutBtn;
-    const modal = anchor ? anchor.closest('.modal, .dialog, [role="dialog"], .panel, .card') || document : document;
+    const modal =
+      (anchor && anchor.closest('.modal, .dialog, [role="dialog"], .panel, .card, .modal-bg')) ||
+      document;
 
     const inputs = Array.from(modal.querySelectorAll('input'));
     const slotInput =
-      modal.querySelector('[name="slotKey"], #slotKey, #classCode, input[type="text"]') || inputs[0] || null;
+      modal.querySelector('[name="slotKey"], #slotKey, #classCode, [data-cloud-input="slot"]') ||
+      inputs.find((i) => i.type === 'text' || !i.type) ||
+      inputs[0] ||
+      null;
     const pinInput =
-      modal.querySelector('[name="pin"], #pin, input[type="password"], input[type="number"]') || inputs[1] || null;
+      modal.querySelector('[name="pin"], #pin, [data-cloud-input="pin"]') ||
+      inputs.find((i) => i !== slotInput && (i.type === 'password' || i.type === 'number' || i.inputMode === 'numeric')) ||
+      inputs[1] ||
+      null;
 
     let statusEl = modal.querySelector('[data-cloud-status], .cloud-status, #cloudStatus');
     if (!statusEl && anchor && anchor.parentElement) {
       statusEl = document.createElement('div');
       statusEl.className = 'cloud-status';
-      statusEl.style.cssText = 'margin-top:8px;font-size:12px;line-height:1.4;color:#ffd166;';
+      statusEl.setAttribute('data-cloud-status', 'true');
+      statusEl.style.cssText = 'margin-top:8px;font-size:12px;line-height:1.45;color:#ffd166;word-break:break-word;';
       anchor.parentElement.insertAdjacentElement('afterend', statusEl);
     }
 
@@ -103,28 +150,44 @@
     return '';
   }
 
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      return await fetch(url, Object.assign({}, options, controller ? { signal: controller.signal } : {}));
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function callGas(action, slotKey, pin, payload) {
     if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('REPLACE_WITH_YOUR_GAS_EXEC_URL')) {
       throw new Error('尚未設定 GAS_WEB_APP_URL（請先部署 Apps Script 並填入 /exec 網址）');
     }
 
-    // 使用 text/plain 避免觸發 GAS Web App 的 CORS 預檢問題
-    const res = await fetch(GAS_WEB_APP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, slotKey, pin, payload }),
-    });
+    const res = await fetchWithTimeout(
+      GAS_WEB_APP_URL,
+      {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, slotKey, pin, payload }),
+      },
+      REQUEST_TIMEOUT_MS
+    );
 
     const text = await res.text();
     let data;
     try {
       data = JSON.parse(text);
     } catch (_) {
-      throw new Error('後端回傳非 JSON（請確認 Apps Script 部署權限已設為「所有人」）');
+      throw new Error(
+        '後端回傳非 JSON（請確認 Apps Script 部署權限已設為「所有人」，且網址為 /exec）'
+      );
     }
 
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || `請求失敗 (${res.status})`);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || `請求失敗 (${res.status})`);
     }
     return data;
   }
@@ -133,6 +196,38 @@
     try {
       localStorage.setItem(SAVE_CACHE_PREFIX + slotKey, JSON.stringify(payload));
     } catch (_) {}
+  }
+
+  function loadLocalSave(slotKey) {
+    try {
+      const raw = localStorage.getItem(SAVE_CACHE_PREFIX + slotKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function applyLoadedPayload(slotKey, payload, meta) {
+    if (!payload || typeof payload !== 'object') return;
+    window.gameSavePayload = payload;
+    window.currentSave = payload;
+    cacheLocalSave(slotKey, payload);
+
+    if (typeof window.applyCloudSave === 'function') {
+      try {
+        window.applyCloudSave(payload, meta);
+      } catch (err) {
+        console.warn('[CloudSave] applyCloudSave hook error:', err);
+      }
+    }
+    window.dispatchEvent(new CustomEvent('cloud-save-loaded', { detail: Object.assign({ slotKey, payload }, meta || {}) }));
+  }
+
+  function prefillInputsFromSession() {
+    if (!state.session) return;
+    const { slotInput, pinInput } = findModalAndInputs();
+    if (slotInput && !slotInput.value) slotInput.value = state.session.slotKey;
+    if (pinInput && !pinInput.value) pinInput.value = state.session.pin;
   }
 
   async function handleAction(action) {
@@ -146,8 +241,11 @@
       return;
     }
 
-    const slotKey = normalizeKey(slotInput ? slotInput.value : state.session && state.session.slotKey);
-    const pin = String(pinInput ? pinInput.value : state.session && state.session.pin || '').trim();
+    const rawSlot = slotInput && slotInput.value ? slotInput.value : state.session && state.session.slotKey;
+    const rawPin = pinInput && pinInput.value ? pinInput.value : state.session && state.session.pin;
+    const slotKey = normalizeKey(rawSlot);
+    const pin = String(rawPin || '').trim();
+
     const err = validateCredentials(slotKey, pin);
     if (err) {
       setStatus(err, true);
@@ -159,43 +257,58 @@
 
     try {
       if (action === 'register') {
-        const payload = getDefaultPayload();
+        const payload = collectGamePayload();
         const data = await callGas('register', slotKey, pin, payload);
         saveSession({ slotKey, pin });
-        cacheLocalSave(slotKey, data.payload || payload);
+        const finalPayload = data.payload || payload;
+        applyLoadedPayload(slotKey, finalPayload, { updatedAt: data.updatedAt, action: 'register' });
         setStatus(`已建立代號 ${slotKey} 並同步初始存檔`, false);
       } else if (action === 'load') {
         const data = await callGas('load', slotKey, pin);
         saveSession({ slotKey, pin });
         if (data.payload) {
-          window.gameSavePayload = data.payload;
-          cacheLocalSave(slotKey, data.payload);
-          window.dispatchEvent(new CustomEvent('cloud-save-loaded', { detail: data }));
+          applyLoadedPayload(slotKey, data.payload, { updatedAt: data.updatedAt, action: 'load' });
+          setStatus(`已載入 ${slotKey} 的雲端進度`, false);
+        } else {
+          const cached = loadLocalSave(slotKey);
+          if (cached) {
+            applyLoadedPayload(slotKey, cached, { action: 'cache-fallback' });
+            setStatus(`雲端無存檔內容，已改用本機快取（${slotKey}）`, false);
+          } else {
+            setStatus(`已登入 ${slotKey}，但尚無雲端存檔內容`, false);
+          }
         }
-        setStatus(`已載入 ${slotKey} 的雲端進度`, false);
       } else if (action === 'sync') {
-        const payload = getDefaultPayload();
-        payload.updatedAt = new Date().toISOString();
+        const payload = collectGamePayload();
         const data = await callGas('save', slotKey, pin, payload);
         saveSession({ slotKey, pin });
-        cacheLocalSave(slotKey, payload);
+        cacheLocalSave(slotKey, data.payload || payload);
         setStatus(`已同步至雲端（${data.updatedAt || payload.updatedAt}）`, false);
       }
     } catch (e) {
-      setStatus(e && e.message ? e.message : '操作失敗', true);
+      const msg = e && e.name === 'AbortError' ? '連線逾時，請檢查網路或 GAS 部署狀態' : (e && e.message) || '操作失敗';
+      // 如果是 load 失敗且有本機快取，提供友善提示
+      if (action === 'load' && slotKey) {
+        const cached = loadLocalSave(slotKey);
+        if (cached) {
+          applyLoadedPayload(slotKey, cached, { action: 'offline-cache' });
+          setStatus(`${msg}（已載入本機快取）`, true);
+          return;
+        }
+      }
+      setStatus(msg, true);
     } finally {
       setButtonsBusy(false);
     }
   }
 
-  // 事件委派：即使彈窗動態開關或重新渲染，也能穩定攔截四顆按鈕
   document.addEventListener(
     'click',
     (event) => {
-      const btn = event.target && event.target.closest ? event.target.closest('button') : null;
+      const btn = event.target && event.target.closest ? event.target.closest('button, [role="button"]') : null;
       if (!btn) return;
 
-      const label = (btn.textContent || '').trim();
+      const label = (btn.textContent || '').replace(/\s+/g, '');
       const actionAttr = btn.getAttribute('data-cloud-action');
       let action = null;
 
@@ -213,8 +326,19 @@
     true
   );
 
-  // 確保按鈕初始狀態不會被卡死在 disabled 或 pointer-events: none
-  window.addEventListener('DOMContentLoaded', () => setButtonsBusy(false));
-  window.elementalCloudSaveFix = { getSession: () => state.session, clearSession: () => saveSession(null), handleAction };
+  window.addEventListener('DOMContentLoaded', () => {
+    setButtonsBusy(false);
+    prefillInputsFromSession();
+  });
+
+  window.elementalCloudSaveFix = {
+    getSession: () => state.session,
+    clearSession: () => saveSession(null),
+    handleAction,
+    collectGamePayload,
+    loadLocalSave,
+  };
+
   setButtonsBusy(false);
+  prefillInputsFromSession();
 })();
