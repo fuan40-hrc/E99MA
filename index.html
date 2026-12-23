@@ -402,6 +402,57 @@
       .title-howto { font-size: 13px; }
       #radar-canvas { max-width: 86vw; height: auto; }
     }
+
+    /* ===== v11 擴充：成就與圖鑑、弱點練習 ===== */
+    #book-btn { border-color: #fbbf24; background: linear-gradient(135deg, #92400e, #451a03); }
+    #player-title { color: #fde047; font-weight: 900; }
+    #achievement-toast {
+      position: fixed; top: 64px; left: 50%; transform: translate(-50%, -16px); z-index: 70;
+      padding: 10px 20px; border-radius: 14px; text-align: center; pointer-events: none;
+      background: linear-gradient(135deg, rgba(120,53,15,0.96), rgba(69,26,3,0.96));
+      border: 2px solid #fbbf24; color: #fef3c7; font-weight: 800; font-size: 15px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55); opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+      max-width: 92vw;
+    }
+    #achievement-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #achievement-toast .ach-sub { display: block; font-size: 12px; color: #fde68a; margin-top: 2px; }
+    .book-section { margin-bottom: 16px; }
+    .book-section h3 { font-size: 15px; color: #fde68a; margin-bottom: 8px; }
+    .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+    .book-card {
+      padding: 10px 8px; border-radius: 10px; text-align: center; font-size: 12px;
+      background: #1c283d; border: 1.5px solid rgba(255,255,255,0.16); color: #e2e8f0;
+    }
+    .book-card .book-icon { font-size: 30px; line-height: 1.2; }
+    .book-card.locked { opacity: 0.55; }
+    .book-card.locked .book-icon { filter: grayscale(1) brightness(0.35); }
+    .book-card.gold { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251,191,36,0.6), 0 0 14px rgba(251,191,36,0.35); }
+    .book-card .book-meta { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+    .stamp-card .book-icon { font-size: 24px; }
+    .stamp-card.done { border-color: #f472b6; background: rgba(190,24,93,0.22); }
+    .weak-list { display: flex; flex-direction: column; gap: 6px; }
+    .weak-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      width: 100%; padding: 9px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+      background: rgba(127,29,29,0.35); border: 1px solid rgba(248,113,113,0.55);
+      color: #fee2e2; font-size: 14px; font-weight: 700;
+    }
+    .weak-item:hover { background: rgba(153,27,27,0.5); }
+    .weak-item .weak-meta { font-size: 11px; color: #fca5a5; font-weight: 600; white-space: nowrap; }
+    .weak-empty { color: #86efac; font-size: 13px; padding: 6px 2px; }
+    .ach-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+    .ach-card {
+      padding: 10px 12px; border-radius: 10px; font-size: 12px; color: #cbd5e1;
+      background: #1c283d; border: 1.5px solid rgba(255,255,255,0.14);
+    }
+    .ach-card.done { border-color: #fbbf24; background: rgba(120,53,15,0.35); color: #fef3c7; }
+    .ach-card .ach-name { font-size: 13px; font-weight: 800; }
+    .ach-card .ach-cat { font-size: 10px; color: #93c5fd; font-weight: 700; }
+    @media (max-width: 720px) {
+      .book-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+      .ach-list { grid-template-columns: 1fr; }
+      #achievement-toast { top: 52px; font-size: 13px; }
+    }
   </style>
   <script type="importmap">
     {
@@ -424,7 +475,8 @@
       <div class="title-howto">
         🖱️ <strong>點地面</strong>移動（或 WASD／方向鍵）<br>
         🔥❄️⚡ 點<strong>火／冰／雷</strong>施放魔法（或按 Z／X／C）<br>
-        ✏️ <strong>答對乘法題</strong>才能打中怪物，升級學新技能！
+        ✏️ <strong>答對乘法題</strong>才能打中怪物，升級學新技能！<br>
+        📖 按 <strong>B</strong> 開圖鑑：收集怪物、乘法印章與成就，常錯的題目會多出現幫你練習！
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;"><button id="start-game-btn" class="start-btn" type="button">開始 START</button><button id="title-cloud-btn" class="action-btn" type="button" style="padding:8px 18px;font-size:13px;">☁️ 雲端存檔登入／註冊</button></div>
       <div class="title-layers-hint" style="margin-bottom: 12px;">進度會自動保存在這台裝置，重新整理也不會消失</div>
@@ -443,7 +495,7 @@
   <div id="hud">
     <div class="top-row">
       <div class="panel">
-        <div><strong>Lv.<span id="level">1</span> 大魔導師</strong> ｜ HP: <span id="hp-text">100 / 100</span> ｜ MP: <span id="mp-text">100 / 100</span></div>
+        <div><strong>Lv.<span id="level">1</span> 大魔導師 <span id="player-title"></span></strong> ｜ HP: <span id="hp-text">100 / 100</span> ｜ MP: <span id="mp-text">100 / 100</span></div>
         <div class="hp-bar-wrap"><div id="hp-bar" class="hp-bar"></div></div>
         <div class="mp-bar-wrap"><div id="mp-bar" class="mp-bar"></div></div>
         <div class="xp-bar-wrap"><div id="xp-bar" class="xp-bar"></div></div>
@@ -466,7 +518,7 @@
         <div class="panel controls-tip">
         <div><strong>WASD / 方向鍵</strong>：移動與轉向</div>
         <div><strong>Z</strong>：火系 ｜ <strong>X</strong>：冰系 ｜ <strong>C</strong>：雷系</div>
-        <div><strong>T</strong> 技能樹 ｜ <strong>I</strong> 裝備 ｜ <strong>K</strong> 能力雷達圖</div>
+        <div><strong>T</strong> 技能樹 ｜ <strong>I</strong> 裝備 ｜ <strong>K</strong> 能力雷達圖 ｜ <strong>B</strong> 圖鑑</div>
       </div>
       </div>
     </div>
@@ -495,6 +547,7 @@
         <button id="tree-btn" class="action-btn" type="button">技能樹 (T)</button>
         <button id="gear-btn" class="action-btn" type="button">裝備 (I)</button>
         <button id="stat-btn" class="action-btn" type="button">能力雷達圖 (K)</button>
+        <button id="book-btn" class="action-btn" type="button">📖 圖鑑 (B)</button>
         <button id="cloud-btn" class="action-btn" type="button">☁️ <span id="cloud-status-text">雲端：未登入</span></button>
         <button id="save-export-btn" class="action-btn" type="button">💾 匯出存檔</button>
         <button id="save-import-btn" class="action-btn" type="button">📥 匯入存檔</button>
@@ -597,6 +650,37 @@
   </div>
 
   
+
+  <!-- 成就與圖鑑 Modal（v11 擴充） -->
+  <div id="book-modal" class="modal-bg">
+    <div class="wide-card" style="border-color:#fbbf24;">
+      <div class="modal-header">
+        <div>
+          <h2 style="color:#fde68a;">📖 成就與圖鑑</h2>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:3px;">收集怪物、集滿乘法印章、完成成就；常錯的題目在這裡挑戰克服！</div>
+        </div>
+        <button class="close-btn" data-close="book-modal" type="button">關閉</button>
+      </div>
+      <div class="book-section">
+        <h3>🎯 我的弱點題（點一題開始挑戰，依序練習）</h3>
+        <div id="weak-list" class="weak-list"></div>
+      </div>
+      <div class="book-section">
+        <h3>👾 怪物圖鑑（擊敗 10 隻同種怪物獲得金框）</h3>
+        <div id="monster-book" class="book-grid"></div>
+      </div>
+      <div class="book-section">
+        <h3>🌸 乘法印章（該乘法表全部答對過就蓋章，集滿 8 枚成為乘法大師）</h3>
+        <div id="stamp-book" class="book-grid"></div>
+      </div>
+      <div class="book-section">
+        <h3>🏆 成就徽章</h3>
+        <div id="ach-list" class="ach-list"></div>
+      </div>
+    </div>
+  </div>
+  <div id="achievement-toast" aria-live="polite"></div>
+
   <!-- GM 測試模式確認窗口 -->
   <div id="gm-modal" class="modal-bg">
     <div class="math-card" style="border-color:#f43f5e;">
@@ -1100,6 +1184,295 @@
 
     const enemies = [], projectiles = [], explosions = [], fireZones = [], meteors = [], lightningBolts = [], gems = [], keys = new Set();
 
+    // --- v11 擴充：成就與圖鑑、弱點練習模式 ---
+    // 逐題紀錄以正規化 key「小×大」保存（7×8 與 8×7 視為同一題），
+    // 存入存檔新增欄位 collection；舊存檔無此欄位時用預設值，進度不受影響。
+    function defaultCollection() {
+      return {
+        facts: {},            // '7x8' -> { correct, wrong, streak } streak=最近連續答對次數
+        monsterKills: {},     // archetype -> 擊敗次數
+        visitedBiomes: {},    // biome -> true
+        achievements: {},     // achievement id -> true（已領獎勵）
+        correctStreak: 0, bestStreak: 0, weaknessClears: 0,
+      };
+    }
+    let collection = defaultCollection();
+    let weakChallenge = null; // { queue:[{a,b}], index, mistakes } 不存檔
+    let lastQuestionKey = null;
+
+    const MONSTER_DEFS = [
+      { key: 'slime',  name: '史萊姆',   icon: '🟢', home: '中央草地村莊' },
+      { key: 'cat',    name: '雷貓',     icon: '🐱', home: '右上郊外草原' },
+      { key: 'goblin', name: '火哥布林', icon: '👺', home: '左上郊外山區' },
+      { key: 'croc',   name: '冰鱷魚',   icon: '🐊', home: '左下沼澤地帶' },
+      { key: 'golem',  name: '雷石頭人', icon: '🗿', home: '右下城堡洞窟' },
+    ];
+    const ACHIEVEMENTS = [
+      { id: 'first_kill', cat: '戰鬥', icon: '⚔️', name: '初試身手', desc: '擊敗第一隻怪物', rewardXp: 5,
+        check: () => state.kills >= 1 },
+      { id: 'kills_50', cat: '戰鬥', icon: '💀', name: '怪物剋星', desc: '累計擊敗 50 隻怪物', rewardXp: 30,
+        check: () => state.kills >= 50 },
+      { id: 'streak_10', cat: '學習', icon: '🔥', name: '連對高手', desc: '連續答對 10 題', rewardXp: 20,
+        check: () => collection.bestStreak >= 10 },
+      { id: 'weak_overcome', cat: '學習', icon: '🎯', name: '弱點克服', desc: '完成一次弱點挑戰全對，或曾錯過的題目全部連續答對 2 次以上', rewardXp: 25,
+        check: () => collection.weaknessClears >= 1 || (() => {
+          const wronged = Object.values(collection.facts).filter(f => f.wrong > 0);
+          return wronged.length > 0 && wronged.every(f => f.streak >= 2);
+        })() },
+      { id: 'all_biomes', cat: '探索', icon: '🗺️', name: '學院探險家', desc: '到訪全部 5 個區域', rewardXp: 20,
+        check: () => Object.keys(collection.visitedBiomes).length >= 5 },
+      { id: 'skill_max', cat: '探索', icon: '⭐', name: '技能大師', desc: '任一技能升滿 5 星', rewardXp: 25,
+        check: () => ['ice', 'fire', 'lightning'].some(el => Object.values(state.stars[el]).some(v => v >= 5)) },
+      { id: 'math_master', cat: '學習', icon: '👑', name: '乘法大師', desc: '集滿 2～9 乘法印章', rewardXp: 40,
+        check: () => isMultiplicationMaster() },
+    ];
+
+    function factKey(a, b) { return `${Math.min(a, b)}x${Math.max(a, b)}`; }
+    function getFact(a, b) { return collection.facts[factKey(a, b)] || null; }
+
+    // 弱點權重：錯越多出現率越高（上限 3 倍）；連續答對 2 次起逐步降回正常
+    function factWeight(a, b) {
+      const f = getFact(a, b);
+      if (!f || f.wrong <= 0) return 1;
+      const decay = f.streak >= 2 ? Math.pow(0.5, f.streak - 1) : 1;
+      return 1 + Math.min(2, f.wrong * 0.6) * decay;
+    }
+
+    // 加權出題（2～9 × 2～9），且不與上一題（正規化後）連續重複
+    function pickMathQuestion() {
+      const pool = [];
+      let total = 0;
+      for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) {
+        if (factKey(a, b) === lastQuestionKey) continue;
+        const w = factWeight(a, b);
+        pool.push({ a, b, w }); total += w;
+      }
+      let r = Math.random() * total, pick = pool[pool.length - 1];
+      for (const item of pool) { r -= item.w; if (r <= 0) { pick = item; break; } }
+      lastQuestionKey = factKey(pick.a, pick.b);
+      return { a: pick.a, b: pick.b };
+    }
+
+    function recordFactAnswer(a, b, isCorrect) {
+      const key = factKey(a, b);
+      const f = collection.facts[key] || (collection.facts[key] = { correct: 0, wrong: 0, streak: 0 });
+      if (isCorrect) {
+        f.correct += 1; f.streak += 1;
+        collection.correctStreak += 1;
+        collection.bestStreak = Math.max(collection.bestStreak, collection.correctStreak);
+      } else {
+        f.wrong += 1; f.streak = 0;
+        collection.correctStreak = 0;
+      }
+      checkAchievements();
+      saveGameProgress(true);
+    }
+
+    // 弱點題：曾答錯且尚未連續答對 2 次畢業的題目，錯越多排越前，最多 5 題
+    function weakFacts() {
+      return Object.entries(collection.facts)
+        .filter(([, f]) => f.wrong > 0 && f.streak < 2)
+        .map(([key, f]) => { const [a, b] = key.split('x').map(Number); return { a, b, ...f }; })
+        .sort((x, y) => (y.wrong - x.wrong) || ((y.wrong - y.correct) - (x.wrong - x.correct)))
+        .slice(0, 5);
+    }
+
+    function stampProgress(n) {
+      let done = 0;
+      for (let m = 2; m <= 9; m++) { const f = getFact(n, m); if (f && f.correct > 0) done += 1; }
+      return done; // /8
+    }
+    function isMultiplicationMaster() {
+      for (let n = 2; n <= 9; n++) if (stampProgress(n) < 8) return false;
+      return true;
+    }
+
+    let achToastQueue = [], achToastTimer = null;
+    function showAchievementToast(ach) {
+      achToastQueue.push(ach);
+      if (achToastTimer) return;
+      const next = () => {
+        const el = document.getElementById('achievement-toast');
+        const item = achToastQueue.shift();
+        if (!el || !item) { achToastTimer = null; if (el) el.classList.remove('show'); return; }
+        el.innerHTML = `🏆 成就達成：${item.icon} ${item.name}<span class="ach-sub">${item.desc}｜獎勵 +${item.rewardXp} 經驗值</span>`;
+        el.classList.add('show');
+        achToastTimer = setTimeout(() => { el.classList.remove('show'); achToastTimer = setTimeout(next, 350); }, 2800);
+      };
+      next();
+    }
+
+    let achievementChecking = false;
+    function checkAchievements() {
+      if (achievementChecking) return;
+      achievementChecking = true;
+      try {
+        for (const ach of ACHIEVEMENTS) {
+          if (collection.achievements[ach.id]) continue;
+          let ok = false;
+          try { ok = ach.check(); } catch (_) {}
+          if (ok) {
+            collection.achievements[ach.id] = true; // 先標記，確保只獎勵一次
+            showAchievementToast(ach);
+            gainXP(ach.rewardXp, { suppressSkillModal: true });
+          }
+        }
+      } finally { achievementChecking = false; }
+    }
+
+    function recordMonsterKill(archetype) {
+      if (!archetype) return;
+      collection.monsterKills[archetype] = (collection.monsterKills[archetype] || 0) + 1;
+      checkAchievements();
+      saveGameProgress(true);
+    }
+    function recordBiomeVisit(biome) {
+      if (!biome || collection.visitedBiomes[biome]) return;
+      collection.visitedBiomes[biome] = true;
+      checkAchievements();
+      saveGameProgress(true);
+    }
+
+    function normalizeCollection(raw) {
+      const out = defaultCollection();
+      if (!raw || typeof raw !== 'object') return out;
+      if (raw.facts && typeof raw.facts === 'object') {
+        for (const [key, f] of Object.entries(raw.facts)) {
+          if (!/^\d+x\d+$/.test(key) || !f || typeof f !== 'object') continue;
+          out.facts[key] = {
+            correct: Math.max(0, Number(f.correct) || 0),
+            wrong: Math.max(0, Number(f.wrong) || 0),
+            streak: Math.max(0, Number(f.streak) || 0),
+          };
+        }
+      }
+      if (raw.monsterKills && typeof raw.monsterKills === 'object') {
+        for (const [k, v] of Object.entries(raw.monsterKills)) out.monsterKills[k] = Math.max(0, Number(v) || 0);
+      }
+      if (raw.visitedBiomes && typeof raw.visitedBiomes === 'object') {
+        for (const k of Object.keys(raw.visitedBiomes)) if (raw.visitedBiomes[k]) out.visitedBiomes[k] = true;
+      }
+      if (raw.achievements && typeof raw.achievements === 'object') {
+        for (const k of Object.keys(raw.achievements)) if (raw.achievements[k]) out.achievements[k] = true;
+      }
+      out.correctStreak = Math.max(0, Number(raw.correctStreak) || 0);
+      out.bestStreak = Math.max(0, Number(raw.bestStreak) || 0);
+      out.weaknessClears = Math.max(0, Number(raw.weaknessClears) || 0);
+      return out;
+    }
+
+    function renderBookModal() {
+      checkAchievements();
+      const weakEl = document.getElementById('weak-list');
+      const weak = weakFacts();
+      weakEl.innerHTML = '';
+      if (!weak.length) {
+        weakEl.innerHTML = '<div class="weak-empty">目前沒有弱點題，太棒了！繼續保持 🎉</div>';
+      } else {
+        weak.forEach((f, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'weak-item';
+          btn.innerHTML = `<span>${idx + 1}. ${f.a} × ${f.b} = ?</span><span class="weak-meta">答錯 ${f.wrong} 次｜答對 ${f.correct} 次｜點此挑戰 ▶</span>`;
+          btn.onclick = () => startWeakChallenge(idx);
+          weakEl.appendChild(btn);
+        });
+        const note = document.createElement('div');
+        note.style.cssText = 'font-size:11px;color:#94a3b8;';
+        note.textContent = '依序答完這幾題可獲得經驗值獎勵，全對有額外加成；答錯會顯示正確答案並重試該題。';
+        weakEl.appendChild(note);
+      }
+      const monEl = document.getElementById('monster-book');
+      monEl.innerHTML = MONSTER_DEFS.map(m => {
+        const kills = collection.monsterKills[m.key] || 0;
+        if (kills <= 0) return `<div class="book-card locked"><div class="book-icon">${m.icon}</div><div>？？？</div><div class="book-meta">在${m.home}擊敗牠來解鎖</div></div>`;
+        return `<div class="book-card ${kills >= 10 ? 'gold' : ''}"><div class="book-icon">${m.icon}</div><div><strong>${m.name}</strong>${kills >= 10 ? ' 👑' : ''}</div><div class="book-meta">${m.home}｜已擊敗 ${kills} 隻</div></div>`;
+      }).join('');
+      const stampEl = document.getElementById('stamp-book');
+      stampEl.innerHTML = [2,3,4,5,6,7,8,9].map(n => {
+        const done = stampProgress(n), full = done >= 8;
+        return `<div class="book-card stamp-card ${full ? 'done' : ''}"><div class="book-icon">${full ? '🌸' : '⚪'}</div><div><strong>${n} 的乘法</strong></div><div class="book-meta">${full ? '印章完成！' : `已答對 ${done} / 8 題`}</div></div>`;
+      }).join('') + (isMultiplicationMaster()
+        ? '<div class="book-card stamp-card done gold"><div class="book-icon">👑</div><div><strong>乘法大師</strong></div><div class="book-meta">稱號已顯示在角色名旁</div></div>' : '');
+      const achEl = document.getElementById('ach-list');
+      achEl.innerHTML = ACHIEVEMENTS.map(ach => {
+        const done = Boolean(collection.achievements[ach.id]);
+        return `<div class="ach-card ${done ? 'done' : ''}"><span class="ach-cat">${ach.cat}</span> <span class="ach-name">${done ? '🏆' : '🔒'} ${ach.icon} ${ach.name}</span><div>${ach.desc}｜獎勵 +${ach.rewardXp} 經驗值${done ? '｜已達成' : ''}</div></div>`;
+      }).join('');
+    }
+
+    // 弱點挑戰：沿用答題視窗，依序出弱點題；不扣 MP、不施放魔法
+    function startWeakChallenge(startIdx = 0) {
+      const weak = weakFacts();
+      if (!weak.length) return;
+      const queue = weak.slice(startIdx).concat(weak.slice(0, startIdx)).map(f => ({ a: f.a, b: f.b }));
+      weakChallenge = { queue, index: 0, mistakes: 0 };
+      closeModal('book-modal');
+      openWeakQuestion();
+    }
+    function openWeakQuestion() {
+      const item = weakChallenge.queue[weakChallenge.index];
+      state.mathOpen = true; state.pausedModal = true; state.timeScale = 0.35; state.mathLocked = false;
+      ui.status.textContent = '狀態: 弱點挑戰中';
+      ui.sub.textContent = `🎯 弱點挑戰 ${weakChallenge.index + 1} / ${weakChallenge.queue.length}（不扣 MP）`;
+      ui.fb.textContent = ''; ui.fb.className = 'feedback';
+      state.currentAnswer = item.a * item.b; state.currentQuestion = { a: item.a, b: item.b };
+      ui.q.textContent = `${item.a} × ${item.b} = ?`;
+      ui.opts.innerHTML = '';
+      for (const val of buildMathChoices(item.a, item.b)) {
+        const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.textContent = String(val);
+        btn.onclick = () => submitAnswer(val, 0, btn); ui.opts.appendChild(btn);
+      }
+      document.getElementById('math-cancel-btn').textContent = '結束挑戰（Esc）';
+      ui.modal.classList.add('open');
+    }
+    function handleWeakAnswer(val, btnEl) {
+      const item = weakChallenge.queue[weakChallenge.index];
+      if (val === state.currentAnswer) {
+        if (btnEl) btnEl.classList.add('is-correct');
+        ui.fb.className = 'feedback';
+        ui.fb.textContent = `答對了！${item.a} × ${item.b} ＝ ${state.currentAnswer} 🎉`;
+        weakChallenge.index += 1;
+        clearTimeout(mathFeedbackTimer);
+        mathFeedbackTimer = setTimeout(() => {
+          if (!weakChallenge) return;
+          if (weakChallenge.index >= weakChallenge.queue.length) finishWeakChallenge();
+          else openWeakQuestion();
+        }, 750);
+      } else {
+        weakChallenge.mistakes += 1;
+        if (btnEl) btnEl.classList.add('is-wrong');
+        ui.opts.querySelectorAll('.opt-btn').forEach(b => {
+          if (Number(b.textContent) === state.currentAnswer) b.classList.add('is-correct');
+        });
+        ui.fb.className = 'feedback is-wrong';
+        ui.fb.textContent = `答錯了！${item.a} × ${item.b} ＝ ${state.currentAnswer}，記住後再試一次！`;
+        clearTimeout(mathFeedbackTimer);
+        mathFeedbackTimer = setTimeout(() => { if (weakChallenge) openWeakQuestion(); }, 1600);
+      }
+    }
+    function endWeakChallenge(reopenBook) {
+      weakChallenge = null;
+      clearTimeout(mathFeedbackTimer);
+      state.mathOpen = false;
+      document.getElementById('math-cancel-btn').textContent = '取消施放（Esc）';
+      closeModal('math-modal');
+      ui.status.textContent = '狀態: 警戒中';
+      if (reopenBook) openModal('book-modal');
+    }
+    function finishWeakChallenge() {
+      const total = weakChallenge.queue.length;
+      const flawless = weakChallenge.mistakes === 0;
+      if (flawless) collection.weaknessClears += 1;
+      const reward = 10 + total * 2 + (flawless ? 10 : 0);
+      endWeakChallenge(false);
+      checkAchievements();
+      gainXP(reward, { suppressSkillModal: true });
+      showBanner(flawless ? `🎯 弱點挑戰全對！獎勵 +${reward} 經驗值` : `🎯 弱點挑戰完成！獎勵 +${reward} 經驗值`, '#fbbf24');
+      saveGameProgress(true);
+      openModal('book-modal');
+    }
+
+
     function getSetCounts() {
       const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       for (const s of GEAR_SLOTS) {
@@ -1322,6 +1695,7 @@
         elemResonance: state.elemResonance,
         lastCastElem: state.lastCastElem,
         pos: (typeof playerRoot !== 'undefined' && playerRoot) ? { x: playerRoot.position.x, z: playerRoot.position.z } : null,
+        collection: JSON.parse(JSON.stringify(collection)), // v11 擴充：圖鑑/成就/弱點紀錄（舊版忽略此欄位）
       };
     }
 
@@ -1358,6 +1732,7 @@
       state.kills = Number(data.kills) || 0;
       state.elemResonance = Number(data.elemResonance) || 0;
       state.lastCastElem = data.lastCastElem || null;
+      collection = normalizeCollection(data.collection); // 舊存檔無此欄位 -> 預設值，不影響既有進度
       recomputeDerivedStats();
       state.hp = Math.max(1, Math.min(state.maxHp, Number(data.hp) || state.maxHp));
       state.mp = Math.max(0, Math.min(state.maxMp, Number(data.mp) || state.maxMp));
@@ -1388,6 +1763,7 @@
 
     // 供 cloud-save-fix.js 使用的橋接：讓雲端模組拿到真實進度、載入時套用到遊戲
     window.exportSavePayload = () => buildSavePayload();
+    window.__E99MA_TEST__ = { get collection() { return collection; }, factWeight, pickMathQuestion, weakFacts, stampProgress, isMultiplicationMaster, recordFactAnswer, recordMonsterKill, recordBiomeVisit, checkAchievements, buildSavePayload, applySavePayload, state, ACHIEVEMENTS, MONSTER_DEFS };
     window.applyCloudSave = (payload) => {
       if (applySavePayload(payload)) { saveGameProgress(true); syncHUD(); }
     };
@@ -1463,6 +1839,8 @@
       ui.hpText.textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
       ui.mpText.textContent = `${Math.ceil(state.mp)} / ${state.maxMp}`;
       ui.kills.textContent = state.kills;
+      const titleEl = document.getElementById('player-title');
+      if (titleEl) titleEl.textContent = isMultiplicationMaster() ? '👑 乘法大師' : '';
       ui.spCount.textContent = state.skillPoints; ui.modalSp.textContent = state.skillPoints;
       ui.apCount.textContent = state.attrPoints; ui.modalAp.textContent = state.attrPoints;
 
@@ -1480,6 +1858,7 @@
       const counts = getSetCounts();
       const activeSets = [1, 2, 3, 4, 5].filter(t => counts[t] >= 2).map(t => `Lv.${t}【${GEAR_TABLE[t].setName}】(${counts[t]}件)`);
       ui.setPill.textContent = activeSets.length ? `套裝共鳴：${activeSets.join('、')}` : '套裝共鳴：無（刷怪 5% 掉裝，集齊 2/4/6 件啟動）';
+      checkAchievements();
       saveGameProgress(true);
     }
 
@@ -1679,6 +2058,7 @@
       if (id === 'skill-modal') renderSkillTree();
       if (id === 'gear-modal') renderGearModal();
       if (id === 'stat-modal') renderStatModal();
+      if (id === 'book-modal') renderBookModal();
       document.getElementById(id).classList.add('open');
     }
     function closeModal(id) {
@@ -1694,7 +2074,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (state.mathOpen) { cancelMathChallenge(); return; }
-        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'gm-modal', 'cloud-modal', 'reset-modal']) {
+        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'cloud-modal', 'reset-modal']) {
           const el = document.getElementById(id);
           if (el && el.classList.contains('open')) closeModal(id);
         }
@@ -2101,6 +2481,7 @@
           if (enemy.shadow) scene.remove(enemy.shadow);
           if (enemy.barEl && enemy.barEl.remove) enemy.barEl.remove();
           state.kills += 1;
+          recordMonsterKill(enemy.archetype);
           gainXP(enemy.xpReward, { suppressSkillModal: true });
         }
       }
@@ -2414,6 +2795,7 @@
 
     let mathFeedbackTimer = null;
     function cancelMathChallenge() {
+      if (weakChallenge) { endWeakChallenge(true); return; }
       if (!state.mathOpen) return;
       clearTimeout(mathFeedbackTimer);
       state.mathOpen = false;
@@ -2435,7 +2817,7 @@
       ui.fb.textContent = ''; ui.fb.className = 'feedback';
       state.mathLocked = false;
 
-      const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8);
+      const { a, b } = pickMathQuestion(); // 弱點加權出題（常錯題出現率最高 3 倍）
       state.currentAnswer = a * b; state.currentQuestion = { a, b };
       ui.q.textContent = `${a} × ${b} = ?`;
       ui.opts.innerHTML = '';
@@ -2450,6 +2832,9 @@
       if (!state.mathOpen || state.mathLocked) return;
       state.mathLocked = true; // 鎖定作答，避免連點/雙擊重複觸發
       ui.opts.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; });
+      const answeredQ = state.currentQuestion;
+      if (answeredQ) recordFactAnswer(answeredQ.a, answeredQ.b, val === state.currentAnswer);
+      if (weakChallenge) { handleWeakAnswer(val, btnEl); return; }
       if (val === state.currentAnswer) {
         state.mp = Math.max(0, state.mp - mpCost);
         state.castAnimTimer = 0.45;
@@ -2611,6 +2996,7 @@
     document.getElementById('tree-btn').onclick = () => openModal('skill-modal');
     document.getElementById('gear-btn').onclick = () => openModal('gear-modal');
     document.getElementById('stat-btn').onclick = () => openModal('stat-modal');
+    document.getElementById('book-btn').onclick = () => openModal('book-modal');
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
     document.getElementById('restart-btn').onclick = () => location.reload();
     document.getElementById('gm-btn').onclick = () => {
@@ -2657,6 +3043,7 @@
       if (k === 't') { document.getElementById('skill-modal').classList.contains('open') ? closeModal('skill-modal') : openModal('skill-modal'); return; }
       else if (k === 'i') { document.getElementById('gear-modal').classList.contains('open') ? closeModal('gear-modal') : openModal('gear-modal'); return; }
       else if (k === 'k') { document.getElementById('stat-modal').classList.contains('open') ? closeModal('stat-modal') : openModal('stat-modal'); return; }
+      else if (k === 'b' && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { document.getElementById('book-modal').classList.contains('open') ? closeModal('book-modal') : openModal('book-modal'); return; }
       else if (!state.mathOpen && !state.pausedModal) {
         if (k === 'z') { e.preventDefault(); openMathChallenge('fire'); }
         else if (k === 'x') { e.preventDefault(); openMathChallenge('ice'); }
@@ -2904,7 +3291,7 @@
     function enterGame() {
       titleActive = false;
       if (titleScreen) titleScreen.classList.add('hidden');
-      ['math-modal', 'skill-modal', 'gear-modal', 'stat-modal', 'gm-modal', 'gameover'].forEach(id => {
+      ['math-modal', 'skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'gameover'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('open');
       });
@@ -2918,7 +3305,7 @@
     }
 
     function returnToTitle() {
-      ['math-modal', 'skill-modal', 'gear-modal', 'stat-modal', 'gm-modal', 'gameover'].forEach(id => {
+      ['math-modal', 'skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'gameover'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('open');
       });
@@ -3069,6 +3456,7 @@
         }
 
         const curBiome = getBiomeAt(playerRoot.position.x, playerRoot.position.z);
+        recordBiomeVisit(curBiome);
         const meta = BIOME_META[curBiome];
         if (ui.biomeBadge) {
           ui.biomeBadge.style.display = 'block';
