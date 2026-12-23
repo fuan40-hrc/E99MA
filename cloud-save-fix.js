@@ -237,6 +237,7 @@
     if (action === 'logout') {
       saveSession(null);
       if (pinInput) pinInput.value = '';
+      syncHudAuthState(null, 'logged_out');
       setStatus('已登出本機雲端工作階段', false);
       return;
     }
@@ -262,10 +263,12 @@
         saveSession({ slotKey, pin });
         const finalPayload = data.payload || payload;
         applyLoadedPayload(slotKey, finalPayload, { updatedAt: data.updatedAt, action: 'register' });
+        syncHudAuthState({ slotKey, pin }, 'register');
         setStatus(`已建立代號 ${slotKey} 並同步初始存檔`, false);
       } else if (action === 'load') {
         const data = await callGas('load', slotKey, pin);
         saveSession({ slotKey, pin });
+        syncHudAuthState({ slotKey, pin }, 'load');
         if (data.payload) {
           applyLoadedPayload(slotKey, data.payload, { updatedAt: data.updatedAt, action: 'load' });
           setStatus(`已載入 ${slotKey} 的雲端進度`, false);
@@ -283,6 +286,7 @@
         const data = await callGas('save', slotKey, pin, payload);
         saveSession({ slotKey, pin });
         cacheLocalSave(slotKey, data.payload || payload);
+        syncHudAuthState({ slotKey, pin }, 'synced');
         setStatus(`已同步至雲端（${data.updatedAt || payload.updatedAt}）`, false);
       }
     } catch (e) {
@@ -329,7 +333,41 @@
   window.addEventListener('DOMContentLoaded', () => {
     setButtonsBusy(false);
     prefillInputsFromSession();
+    syncHudAuthState(state.session, 'init');
   });
+
+
+  function syncHudAuthState(session, statusText) {
+    window.__CLOUD_SAVE_AUTH__ = session
+      ? { loggedIn: true, slotKey: session.slotKey, updatedAt: Date.now() }
+      : { loggedIn: false, slotKey: '', updatedAt: Date.now() };
+
+    const hooks = [
+      window.updateCloudHud,
+      window.renderCloudStatus,
+      window.setCloudAuthUI,
+    ];
+    for (const fn of hooks) {
+      if (typeof fn === 'function') {
+        try { fn(window.__CLOUD_SAVE_AUTH__, statusText || ''); } catch (_) {}
+      }
+    }
+
+    const hudTargets = document.querySelectorAll(
+      '[data-cloud-hud], #cloudHudStatus, #cloudBadge, .cloud-status-badge'
+    );
+    hudTargets.forEach((el) => {
+      el.textContent = session
+        ? `雲端：已登入 (${session.slotKey})`
+        : '雲端：未登入';
+    });
+
+    window.dispatchEvent(
+      new CustomEvent('cloud-auth-changed', {
+        detail: Object.assign({}, window.__CLOUD_SAVE_AUTH__, { statusText: statusText || '' }),
+      })
+    );
+  }
 
   window.elementalCloudSaveFix = {
     getSession: () => state.session,
