@@ -1,4 +1,4 @@
-# 元素魔法學院：九九乘法大作戰 — v11 修復＋擴充版
+# 元素魔法學院：九九乘法大作戰 — v11 修復＋擴充＋音樂版
 
 ## 本版修正重點（依 2026-12-23 試玩修復清單 P0／P1／P2）
 - **存檔**：修正初始化時 `syncHUD()` 在讀檔前用全新狀態覆蓋舊存檔，導致重新整理進度消失的問題；讀檔完成前禁止寫入，重置時防止 `beforeunload` 把進度寫回。初始技能點／素質點統一為 0。
@@ -20,10 +20,17 @@
 - 詳細說明見 `擴充說明.md`。
 
 ## 部署方式（GitHub Pages）
-1. 將本包的 `index.html`、`cloud-save-fix.js`、`Code.gs`、`README.md` 上傳覆蓋到 repo（`fuan40-hrc/E99MA`）根目錄。
+1. 將本包的 `index.html`、`cloud-save-fix.js`、`Code.gs`、`README.md` 與 **`audio/` 資料夾**上傳覆蓋到 repo（`fuan40-hrc/E99MA`）根目錄。
 2. 確認 `index.html` 尾端有引入 `<script src="./cloud-save-fix.js"></script>`（本包已包含）。
 3. 等 GitHub Pages 更新後，重新整理網站確認標題為 v11。
 4. 如需更新後端，將 `Code.gs` 部署為 Google Apps Script Web App（存取權限設為「所有人」），並確認雲端網址指向 `/exec`。`index.html` 內的 `CLOUD_SAVE_URL` 與 `cloud-save-fix.js` 內的 `GAS_WEB_APP_URL` 已統一為同一個現行部署網址（2026-12-24 使用者確認）。
 
 ## 存檔相容性
 localStorage key 與欄位 `v: 1` 不變；存檔新增 `collection` 欄位（逐題紀錄、怪物擊敗、區域到訪、成就），舊存檔無此欄位時自動用預設值，既有進度不受影響。雲端同步 payload（`exportSavePayload`／`applyCloudSave`）已包含新欄位；舊版程式讀到新存檔會忽略該欄位。
+
+## 音樂版：CC0 配樂與音效、「關於遊戲」授權頁
+- **配樂**（`audio/` 資料夾，mp3）：主畫面「Menu Music」（mrpoly）、探索「Town Theme RPG」（cynicmusic）、戰鬥「Battle Theme B for RPG」（cynicmusic），皆 CC0 1.0 公共領域、免署名。首次點擊/觸碰畫面後開始播放（瀏覽器自動播放限制），場景切換淡入淡出；施放答題進入戰鬥配樂，答題結束後延遲 6 秒切回探索，避免連續施放時頻繁跳動。
+- **音效**：點擊、火/冰/雷施放、答對、答錯、擊中、擊敗、升級、成就、拾取寶石，來源 Kenney 與 OpenGameArt（rubberduck、artisticdude），皆 CC0 1.0。
+- **靜音**：主畫面右上角與遊戲底部都有 🔊/🔇 按鈕，設定存在 localStorage（`e99ma_audio_muted`），重新載入保持，不影響遊戲存檔。
+- **關於遊戲**：主畫面右上角「ℹ️ 關於遊戲」按鈕，內含玩法簡介、音樂/音效逐項授權與致謝（含來源連結、Menu Music 的 GarageBand loops 說明）、Three.js（MIT）授權。完整清單見 `音樂授權清單.md`。
+- **部署注意**：`audio/` 資料夾必須與 `index.html` 一起上傳到 repo 根目錄（音檔約 3.0 MB），否則音樂與音效會載入失敗（遊戲本體仍可玩）。

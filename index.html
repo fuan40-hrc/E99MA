@@ -453,6 +453,24 @@
       .ach-list { grid-template-columns: 1fr; }
       #achievement-toast { top: 52px; font-size: 13px; }
     }
+    /* ===== 音樂版：配樂/音效/關於遊戲 ===== */
+    .corner-btns { position:absolute; top:14px; right:14px; z-index:30; display:flex; gap:8px; }
+    .corner-btn { cursor:pointer; padding:9px 14px; border-radius:999px; border:1px solid rgba(255,255,255,0.35);
+      background:rgba(10,15,26,0.78); color:#fff; font-weight:800; font-size:13px; backdrop-filter:blur(6px);
+      box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+    .corner-btn:hover { filter:brightness(1.2); }
+    #music-hint { font-size:12px; color:#fde68a; text-shadow:0 1px 6px rgba(0,0,0,0.9); }
+    #about-modal { z-index:60; }
+    .about-card { width:min(96vw,760px); max-height:92dvh; overflow-y:auto; padding:22px; border-radius:16px;
+      background:rgba(15,22,36,0.98); border:2px solid #f4c95d; box-shadow:0 24px 60px rgba(0,0,0,0.78);
+      font-size:14px; line-height:1.7; color:#e2e8f0; }
+    .about-card h3 { color:#fde68a; font-size:16px; margin:16px 0 6px; }
+    .about-card a { color:#7dd3fc; word-break:break-all; }
+    .about-card ul { padding-left:20px; }
+    .about-card li { margin-bottom:6px; }
+    .about-note { background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.4);
+      border-radius:10px; padding:10px 14px; margin-top:10px; font-size:13px; }
+    @media (max-width:720px){ .corner-btn{padding:8px 11px;font-size:12px;} .about-card{padding:16px;} }
   </style>
   <script type="importmap">
     {
@@ -468,6 +486,10 @@
   <!-- 入口主畫面 -->
   <div id="title-screen">
     <canvas id="title-canvas"></canvas>
+    <div class="corner-btns">
+      <button class="corner-btn mute-btn" type="button" title="音樂/音效開關" aria-label="音樂/音效開關">🔊</button>
+      <button id="about-btn" class="corner-btn" type="button">ℹ️ 關於遊戲</button>
+    </div>
     <div class="title-vignette"></div>
     <div class="title-content">
       <h1 class="title-heading">元素魔法學院</h1>
@@ -480,6 +502,7 @@
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;"><button id="start-game-btn" class="start-btn" type="button">開始 START</button><button id="title-cloud-btn" class="action-btn" type="button" style="padding:8px 18px;font-size:13px;">☁️ 雲端存檔登入／註冊</button></div>
       <div class="title-layers-hint" style="margin-bottom: 12px;">進度會自動保存在這台裝置，重新整理也不會消失</div>
+      <div id="music-hint">🎵 點任意處開啟音樂（右上角可靜音）</div>
     </div>
     <footer class="title-footer" aria-label="網站頁尾資訊">
       <div class="title-footer-inner">
@@ -552,6 +575,7 @@
         <button id="save-export-btn" class="action-btn" type="button">💾 匯出存檔</button>
         <button id="save-import-btn" class="action-btn" type="button">📥 匯入存檔</button>
         <button id="save-reset-btn" class="action-btn" type="button">🗑️ 重置存檔</button>
+        <button class="action-btn mute-btn" type="button" title="音樂/音效開關">🔊 音樂</button>
         <button id="gm-btn" class="action-btn" type="button" style="border-color:#f43f5e;background:linear-gradient(135deg,#881337,#4c0519);">🛠️ GM 測試</button>
       </div>
     </div>
@@ -681,6 +705,47 @@
   </div>
   <div id="achievement-toast" aria-live="polite"></div>
 
+
+  <!-- 關於遊戲 / 授權與致謝 -->
+  <div id="about-modal" class="modal-bg">
+    <div class="about-card">
+      <div class="modal-header">
+        <h2 style="color:#fde68a;">ℹ️ 關於遊戲</h2>
+        <button class="close-btn" data-close="about-modal" type="button">關閉</button>
+      </div>
+      <p><strong>《元素魔法學院：九九乘法大作戰》v11</strong></p>
+      <p>玩法：點地面（或 WASD／方向鍵）移動，點火／冰／雷（或按 Z／X／C）施放魔法，答對九九乘法題才能打中怪物。升級學新技能、收集裝備與怪物圖鑑、集滿乘法印章與成就；常錯的題目會多出現，陪你慢慢練熟。進度自動保存在這台裝置，也可使用雲端存檔。</p>
+      <p>使用聲明：本網站與互動工具僅供教師課堂教學、學生及家長自主學習使用，請勿用於商業用途。© 2026 福安國小 蕭瑞棋主任. All Rights Reserved.</p>
+
+      <h3>🎵 音樂授權與致謝</h3>
+      <p>本遊戲使用的音樂均為 <strong>CC0 1.0 公共領域</strong>授權：可自由使用、修改與散布（包括商業用途），<strong>不需署名</strong>。我們仍在此向原作者致謝。授權全文：<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant</a></p>
+      <ul>
+        <li><strong>主畫面配樂「Menu Music」</strong> — 作者 mrpoly，來源 OpenGameArt.org：<a href="https://opengameart.org/content/menu-music" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/menu-music</a>，授權 CC0 1.0。註：作者說明此曲由其以 GarageBand 多個 Apple loops 組合而成（非單一 loop 原樣使用），並於來源頁面確認可合法使用；頁面授權標示為 CC0。</li>
+        <li><strong>探索配樂「Town Theme RPG」</strong> — 作者 cynicmusic（The Cynic Project），來源 OpenGameArt.org：<a href="https://opengameart.org/content/town-theme-rpg" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/town-theme-rpg</a>，授權 CC0 1.0。致謝 The Cynic Project / <a href="https://pixelsphere.org" target="_blank" rel="noopener noreferrer">pixelsphere.org</a> / <a href="https://cynicmusic.com" target="_blank" rel="noopener noreferrer">cynicmusic.com</a>。</li>
+        <li><strong>戰鬥配樂「Battle Theme B for RPG」</strong> — 作者 cynicmusic（The Cynic Project），來源 OpenGameArt.org：<a href="https://opengameart.org/content/battle-theme-b-for-rpg" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/battle-theme-b-for-rpg</a>，授權 CC0 1.0。致謝 The Cynic Project / <a href="https://pixelsphere.org" target="_blank" rel="noopener noreferrer">pixelsphere.org</a> / <a href="https://cynicmusic.com" target="_blank" rel="noopener noreferrer">cynicmusic.com</a>。</li>
+      </ul>
+
+      <h3>🔊 音效授權與致謝</h3>
+      <p>本遊戲使用的音效均為 <strong>CC0 1.0 公共領域</strong>授權，可自由使用、修改與散布，不需署名。我們仍在此向原作者致謝：</p>
+      <ul>
+        <li>點擊、答對、答錯音效 — Kenney「Interface Sounds」：<a href="https://kenney.nl/assets/interface-sounds" target="_blank" rel="noopener noreferrer">https://kenney.nl/assets/interface-sounds</a>，CC0 1.0。致謝 Kenney（<a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">kenney.nl</a>）。</li>
+        <li>擊中音效 — Kenney「Impact Sounds」：<a href="https://kenney.nl/assets/impact-sounds" target="_blank" rel="noopener noreferrer">https://kenney.nl/assets/impact-sounds</a>，CC0 1.0。</li>
+        <li>升級、成就、擊敗音效 — Kenney「Music Jingles」：<a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener noreferrer">https://kenney.nl/assets/music-jingles</a>，CC0 1.0。</li>
+        <li>拾取寶石音效 — Kenney「RPG Audio」：<a href="https://kenney.nl/assets/rpg-audio" target="_blank" rel="noopener noreferrer">https://kenney.nl/assets/rpg-audio</a>，CC0 1.0。</li>
+        <li>火系施放音效 — rubberduck「80 CC0 RPG SFX」，來源 OpenGameArt.org：<a href="https://opengameart.org/content/80-cc0-rpg-sfx" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/80-cc0-rpg-sfx</a>，CC0 1.0。</li>
+        <li>冰系施放音效 — artisticdude「Freeze Spell」，來源 OpenGameArt.org：<a href="https://opengameart.org/content/freeze-spell-0" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/freeze-spell-0</a>，CC0 1.0。</li>
+        <li>雷系施放音效 — rubberduck「100 CC0 SFX #2」，來源 OpenGameArt.org：<a href="https://opengameart.org/content/100-cc0-sfx-2" target="_blank" rel="noopener noreferrer">https://opengameart.org/content/100-cc0-sfx-2</a>，CC0 1.0。</li>
+      </ul>
+
+      <h3>🧩 第三方函式庫</h3>
+      <ul>
+        <li><strong>Three.js</strong> 0.170.0（3D 繪圖函式庫，經 unpkg CDN 載入）— MIT License。來源：<a href="https://threejs.org" target="_blank" rel="noopener noreferrer">https://threejs.org</a>；授權全文：<a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE" target="_blank" rel="noopener noreferrer">https://github.com/mrdoob/three.js/blob/dev/LICENSE</a>。Copyright © 2010-2024 three.js authors。</li>
+      </ul>
+
+      <div class="about-note">說明：以上音樂與音效檔案在裝入本遊戲時僅做了格式轉換（轉為 mp3）、音量與長度微調，未改變其授權狀態。完整素材清單另見隨附的「音樂授權清單.md」。</div>
+    </div>
+  </div>
+
   <!-- GM 測試模式確認窗口 -->
   <div id="gm-modal" class="modal-bg">
     <div class="math-card" style="border-color:#f43f5e;">
@@ -719,6 +784,103 @@
     </div>
   </div>
 
+
+  <script>
+  // ===== 音樂版：CC0 配樂與音效（audio/ 資料夾，授權見「關於遊戲」） =====
+  window.GameAudio = (() => {
+    const BGM = {
+      menu:   { src: 'audio/bgm-menu.mp3',   vol: 0.34 },
+      town:   { src: 'audio/bgm-town.mp3',   vol: 0.30 },
+      battle: { src: 'audio/bgm-battle.mp3', vol: 0.28 },
+    };
+    const SFX = {
+      click: ['audio/sfx-click.mp3', 0.5], fire: ['audio/sfx-fire.mp3', 0.75],
+      ice: ['audio/sfx-ice.mp3', 0.75], thunder: ['audio/sfx-thunder.mp3', 0.8],
+      correct: ['audio/sfx-correct.mp3', 0.8], wrong: ['audio/sfx-wrong.mp3', 0.7],
+      hit: ['audio/sfx-hit.mp3', 0.55], defeat: ['audio/sfx-defeat.mp3', 0.8],
+      levelup: ['audio/sfx-levelup.mp3', 0.85], achievement: ['audio/sfx-achievement.mp3', 0.85],
+      gem: ['audio/sfx-gem.mp3', 0.8],
+    };
+    let muted = false;
+    try { muted = localStorage.getItem('e99ma_audio_muted') === '1'; } catch (_) {}
+    let unlocked = false, scene = 'menu', battleTimer = null, lastHitAt = 0;
+    const bgmEls = {};
+    for (const [k, v] of Object.entries(BGM)) {
+      const a = new Audio(v.src); a.loop = true; a.preload = 'auto'; a.volume = 0;
+      bgmEls[k] = a;
+    }
+    const sfxEls = {};
+    for (const [k, [src]] of Object.entries(SFX)) { const a = new Audio(src); a.preload = 'auto'; sfxEls[k] = a; }
+
+    function fade(a, target, ms) {
+      clearInterval(a._fadeTimer);
+      const step = (target - a.volume) / Math.max(1, ms / 50);
+      a._fadeTimer = setInterval(() => {
+        a.volume = Math.min(1, Math.max(0, a.volume + step));
+        if ((step > 0 && a.volume >= target) || (step < 0 && a.volume <= target)) {
+          a.volume = target; clearInterval(a._fadeTimer);
+          if (target === 0) a.pause();
+        }
+      }, 50);
+    }
+    function applyScene() {
+      if (!unlocked) return;
+      for (const [k, a] of Object.entries(bgmEls)) {
+        if (k === scene && !muted) { a.play().catch(() => {}); fade(a, BGM[k].vol, 900); }
+        else fade(a, 0, 700);
+      }
+    }
+    function setScene(next) { scene = next; applyScene(); }
+    function unlock() {
+      if (unlocked) return; unlocked = true;
+      const hint = document.getElementById('music-hint'); if (hint) hint.style.display = 'none';
+      applyScene();
+    }
+    function play(name) {
+      if (!unlocked || muted || !sfxEls[name]) return;
+      if (name === 'hit') { const now = performance.now(); if (now - lastHitAt < 140) return; lastHitAt = now; }
+      try {
+        const a = sfxEls[name].cloneNode(); a.volume = SFX[name][1];
+        a.play().catch(() => {});
+      } catch (_) {}
+    }
+    function syncMuteBtns() {
+      document.querySelectorAll('.mute-btn').forEach(b => {
+        b.textContent = b.classList.contains('action-btn') ? (muted ? '🔇 靜音' : '🔊 音樂') : (muted ? '🔇' : '🔊');
+        b.setAttribute('aria-pressed', String(muted));
+      });
+    }
+    function setMuted(m) {
+      muted = m;
+      try { localStorage.setItem('e99ma_audio_muted', m ? '1' : '0'); } catch (_) {}
+      syncMuteBtns(); applyScene();
+    }
+    document.addEventListener('pointerdown', unlock, { capture: true });
+    document.addEventListener('keydown', unlock, { capture: true });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest && e.target.closest('button');
+      if (!btn || btn.classList.contains('opt-btn') || btn.classList.contains('mute-btn')) return;
+      play('click');
+    });
+    document.querySelectorAll('.mute-btn').forEach(b => b.addEventListener('click', () => { unlock(); setMuted(!muted); }));
+    const aboutBtn = document.getElementById('about-btn');
+    const aboutModal = document.getElementById('about-modal');
+    if (aboutBtn && aboutModal) {
+      aboutBtn.addEventListener('click', () => aboutModal.classList.add('open'));
+      aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') aboutModal.classList.remove('open'); });
+    }
+    syncMuteBtns();
+    return {
+      play, setScene, unlock,
+      battleStart() { clearTimeout(battleTimer); setScene('battle'); },
+      // 答題結束後延遲 6 秒才切回探索，避免連續施放時音樂頻繁跳動
+      battleEnd() { clearTimeout(battleTimer); battleTimer = setTimeout(() => { if (scene === 'battle') setScene('town'); }, 6000); },
+      getState: () => ({ muted, unlocked, scene,
+        playing: Object.fromEntries(Object.entries(bgmEls).map(([k, a]) => [k, { paused: a.paused, volume: +a.volume.toFixed(3), readyState: a.readyState }])) }),
+    };
+  })();
+  </script>
   <script type="module">
     import * as THREE from 'three';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1295,6 +1457,7 @@
         const el = document.getElementById('achievement-toast');
         const item = achToastQueue.shift();
         if (!el || !item) { achToastTimer = null; if (el) el.classList.remove('show'); return; }
+        window.GameAudio && GameAudio.play('achievement');
         el.innerHTML = `🏆 成就達成：${item.icon} ${item.name}<span class="ach-sub">${item.desc}｜獎勵 +${item.rewardXp} 經驗值</span>`;
         el.classList.add('show');
         achToastTimer = setTimeout(() => { el.classList.remove('show'); achToastTimer = setTimeout(next, 350); }, 2800);
@@ -1428,6 +1591,7 @@
     function handleWeakAnswer(val, btnEl) {
       const item = weakChallenge.queue[weakChallenge.index];
       if (val === state.currentAnswer) {
+        if (window.GameAudio) GameAudio.play('correct');
         if (btnEl) btnEl.classList.add('is-correct');
         ui.fb.className = 'feedback';
         ui.fb.textContent = `答對了！${item.a} × ${item.b} ＝ ${state.currentAnswer} 🎉`;
@@ -1439,6 +1603,7 @@
           else openWeakQuestion();
         }, 750);
       } else {
+        if (window.GameAudio) GameAudio.play('wrong');
         weakChallenge.mistakes += 1;
         if (btnEl) btnEl.classList.add('is-wrong');
         ui.opts.querySelectorAll('.opt-btn').forEach(b => {
@@ -1763,7 +1928,7 @@
 
     // 供 cloud-save-fix.js 使用的橋接：讓雲端模組拿到真實進度、載入時套用到遊戲
     window.exportSavePayload = () => buildSavePayload();
-    window.__E99MA_TEST__ = { get collection() { return collection; }, factWeight, pickMathQuestion, weakFacts, stampProgress, isMultiplicationMaster, recordFactAnswer, recordMonsterKill, recordBiomeVisit, checkAchievements, buildSavePayload, applySavePayload, state, ACHIEVEMENTS, MONSTER_DEFS };
+    window.__E99MA_TEST__ = { openMathChallenge, submitAnswer, cancelMathChallenge, enterGame, returnToTitle, get collection() { return collection; }, factWeight, pickMathQuestion, weakFacts, stampProgress, isMultiplicationMaster, recordFactAnswer, recordMonsterKill, recordBiomeVisit, checkAchievements, buildSavePayload, applySavePayload, state, ACHIEVEMENTS, MONSTER_DEFS };
     window.applyCloudSave = (payload) => {
       if (applySavePayload(payload)) { saveGameProgress(true); syncHUD(); }
     };
@@ -2074,7 +2239,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (state.mathOpen) { cancelMathChallenge(); return; }
-        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'cloud-modal', 'reset-modal']) {
+        for (const id of ['skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'cloud-modal', 'reset-modal', 'about-modal']) {
           const el = document.getElementById(id);
           if (el && el.classList.contains('open')) closeModal(id);
         }
@@ -2111,6 +2276,7 @@
         if (state.level % 5 === 0 && state.lastBossLevel !== state.level) { state.lastBossLevel = state.level; spawnEnemy(true); }
       }
       syncHUD();
+      if (leveledUp && window.GameAudio) GameAudio.play('levelup');
       if (leveledUp && !suppressSkillModal && state.skillPoints > 0 && !areAllSkillsMaxed()) {
         openModal('skill-modal');
       }
@@ -2443,6 +2609,7 @@
 
     function damageEnemy(enemy, baseAmount, atkElem, opts = {}) {
       if (!enemy || enemy._dead) return;
+      if (baseAmount >= 1 && window.GameAudio) GameAudio.play('hit');
       const idxCheck = enemies.indexOf(enemy);
       if (idxCheck === -1) return;
       const counts = getSetCounts();
@@ -2481,6 +2648,7 @@
           if (enemy.shadow) scene.remove(enemy.shadow);
           if (enemy.barEl && enemy.barEl.remove) enemy.barEl.remove();
           state.kills += 1;
+          if (window.GameAudio) GameAudio.play('defeat');
           recordMonsterKill(enemy.archetype);
           gainXP(enemy.xpReward, { suppressSkillModal: true });
         }
@@ -2800,6 +2968,7 @@
       clearTimeout(mathFeedbackTimer);
       state.mathOpen = false;
       closeModal('math-modal'); // 不扣 MP、不進冷卻
+      if (window.GameAudio) GameAudio.battleEnd();
       ui.status.textContent = '狀態: 警戒中';
     }
 
@@ -2826,6 +2995,7 @@
         btn.onclick = () => submitAnswer(val, mpCost, btn); ui.opts.appendChild(btn);
       }
       ui.modal.classList.add('open');
+      if (window.GameAudio) GameAudio.battleStart();
     }
 
     function submitAnswer(val, mpCost, btnEl) {
@@ -2836,6 +3006,7 @@
       if (answeredQ) recordFactAnswer(answeredQ.a, answeredQ.b, val === state.currentAnswer);
       if (weakChallenge) { handleWeakAnswer(val, btnEl); return; }
       if (val === state.currentAnswer) {
+        if (window.GameAudio) { GameAudio.play(state.pendingElem === 'lightning' ? 'thunder' : state.pendingElem); GameAudio.play('correct'); GameAudio.battleEnd(); }
         state.mp = Math.max(0, state.mp - mpCost);
         state.castAnimTimer = 0.45;
         const elem = state.pendingElem, lv = state.equippedLv[elem], skill = SKILL_TREES[elem].nodes[lv - 1];
@@ -2964,6 +3135,7 @@
         }
         state.mathOpen = false; closeModal('math-modal'); syncHUD();
       } else {
+        if (window.GameAudio) { GameAudio.play('wrong'); GameAudio.battleEnd(); }
         state.castCooldown = 0.85;
         const q = state.currentQuestion || {};
         if (btnEl) btnEl.classList.add('is-wrong');
@@ -3289,6 +3461,7 @@
     requestAnimationFrame(renderTitleScene);
 
     function enterGame() {
+      if (window.GameAudio) { GameAudio.unlock(); GameAudio.setScene('town'); }
       titleActive = false;
       if (titleScreen) titleScreen.classList.add('hidden');
       ['math-modal', 'skill-modal', 'gear-modal', 'stat-modal', 'book-modal', 'gm-modal', 'gameover'].forEach(id => {
@@ -3314,6 +3487,7 @@
       state.timeScale = 1.0;
       if (typeof syncHUD === 'function') syncHUD();
       titleActive = true;
+      if (window.GameAudio) GameAudio.setScene('menu');
       titleScreen.classList.remove('hidden');
       resizeTitleCanvas();
       requestAnimationFrame(renderTitleScene);
@@ -3484,7 +3658,7 @@
 
         for (let i = gems.length - 1; i >= 0; i--) {
           const g = gems[i]; g.mesh.rotation.y += rawDt * 2.5; g.life -= dt;
-          if (g.mesh.position.distanceTo(playerRoot.position) < 1.65) { state.hp = Math.min(state.maxHp, state.hp + g.heal); showBanner(`拾取生命寶石 +${g.heal} HP`, '#34d399'); syncHUD();
+          if (g.mesh.position.distanceTo(playerRoot.position) < 1.65) { state.hp = Math.min(state.maxHp, state.hp + g.heal); showBanner(`拾取生命寶石 +${g.heal} HP`, '#34d399'); if (window.GameAudio) GameAudio.play('gem'); syncHUD();
 
 
  scene.remove(g.mesh); gems.splice(i, 1); continue; }
