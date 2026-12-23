@@ -2895,13 +2895,16 @@
     const titleCloudBtn = document.getElementById('title-cloud-btn');
     if (titleCloudBtn) titleCloudBtn.onclick = () => { if (cloudBtn) cloudBtn.click(); else openModal('cloud-modal'); };
     const cloudBtn = document.getElementById('cloud-btn');
-    if (cloudBtn) cloudBtn.onclick = () => {
+    if (cloudBtn) cloudBtn.onclick = (e) => {
+      if (e) e.preventDefault();
       const s = cloudSession || getSavedCloudSession();
       if (s) {
         document.getElementById('cloud-slot-input').value = s.slotKey;
         document.getElementById('cloud-pin-input').value = s.pin;
       }
-      openModal('cloud-modal');
+      const cm = document.getElementById('cloud-modal');
+      if (cm) cm.classList.add('open');
+      if (typeof openModal === 'function') openModal('cloud-modal');
     };
     document.getElementById('cloud-login-btn').onclick = () => cloudRegisterOrLogin(
       'load',
@@ -3190,7 +3193,7 @@
     requestAnimationFrame(animate);
   </script>
 
-  <div id="cloud-modal" class="modal-bg">
+  <div id="cloud-modal" class="modal-bg" style="z-index:90;">
     <div class="math-card" style="max-width:420px;text-align:left;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <strong style="font-size:18px;color:#fde68a;">☁️ 班級代號＋PIN 雲端存檔</strong>
@@ -3211,6 +3214,37 @@
       </div>
     </div>
   </div>
+
+  <script>
+    (function() {
+      function openCloudModalFallback() {
+        var m = document.getElementById('cloud-modal');
+        if (m) m.classList.add('open');
+      }
+      var tBtn = document.getElementById('title-cloud-btn');
+      if (tBtn && !tBtn.dataset.cloudBound) {
+        tBtn.dataset.cloudBound = '1';
+        tBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          openCloudModalFallback();
+        });
+      }
+      var cBtn = document.getElementById('cloud-btn');
+      if (cBtn && !cBtn.dataset.cloudBound) {
+        cBtn.dataset.cloudBound = '1';
+        cBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          openCloudModalFallback();
+        });
+      }
+      var modal = document.getElementById('cloud-modal');
+      if (modal) {
+        modal.querySelectorAll('[data-close="cloud-modal"]').forEach(function(btn) {
+          btn.addEventListener('click', function() { modal.classList.remove('open'); });
+        });
+      }
+    })();
+  </script>
 
 </body>
 </html>
